@@ -107,6 +107,22 @@
   .toast.on{visibility:visible;transform:translateX(-50%) translateY(0)}
   .carregando{text-align:center;color:var(--creme);opacity:.8;padding:40px 0}
   [hidden]{display:none!important}
+  .festa{text-align:center}
+  .festa .selo{display:inline-block;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--ouro);border:1px solid rgba(233,185,73,.5);padding:6px 12px;border-radius:99px;margin-bottom:10px}
+  .festa h2.titulo{font-family:"Fraunces",serif;color:var(--creme);font-size:30px;line-height:1.1;margin-bottom:18px}
+  .bilhete{background:var(--papel);border-radius:22px;padding:26px 20px 20px;box-shadow:0 22px 50px -18px rgba(0,0,0,.6);position:relative;overflow:hidden}
+  .bilhete::before{content:"";position:absolute;inset:0 0 auto;height:8px;background:repeating-linear-gradient(90deg,var(--vinho) 0 18px,var(--ouro) 18px 36px,var(--pinho) 36px 54px)}
+  .bilhete small{display:block;color:var(--mudo);font-size:13px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+  .bilhete .alvo{font-family:"Fraunces",serif;font-weight:800;font-size:clamp(34px,11vw,46px);color:var(--pinho);margin:6px 0 4px;transition:filter .3s}
+  .bilhete .alvo.borrado{filter:blur(14px)}
+  .bilhete button.olho{background:none;border:0;color:var(--mudo);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+  .ajudantes{margin-top:16px}
+  .ajudantes h3{font-size:15px;color:var(--creme);margin-bottom:10px;font-weight:700}
+  .ajudantes .chips{justify-content:center;margin-top:0}
+  .ajudantes .chip{padding:7px 12px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:var(--creme)}
+  .arte-prev{margin-top:20px}
+  .arte-prev img{width:62%;max-width:260px;border-radius:16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);display:block;margin:0 auto}
+  .arte-prev p{color:var(--creme);opacity:.8;font-size:13.5px;margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -244,7 +260,7 @@
         <input id="nome" type="text" placeholder="Amigo secreto da família 2026" maxlength="60">
         <label for="pessoa">Participantes</label>
         <div class="lista-add">
-          <input id="pessoa" type="text" placeholder="Nome da pessoa" maxlength="40" enterkeyhint="done">
+          <input id="pessoa" type="text" placeholder="Nome da pessoa" enterkeyhint="done">
           <button id="add" class="btn verm" aria-label="Adicionar">+</button>
         </div>
         <p class="dica">Dica: dá pra colar vários nomes separados por vírgula ou um por linha.</p>
@@ -259,7 +275,7 @@
       $salvar.textContent = nomes.length < 3 ? `Criar grupo (mínimo 3 pessoas)` : `Criar grupo com ${nomes.length} pessoas`;
     };
     const add = () => {
-      const partes = $p.value.split(/[,\n;]+/).map(s => s.trim().replace(/\s+/g, " ")).filter(Boolean);
+      const partes = $p.value.split(/[,\n;]+/).map(s => s.trim().replace(/\s+/g, " ").slice(0, 40)).filter(Boolean);
       let repetido = false;
       partes.forEach(n => { if (nomes.some(x => norm(x) === norm(n))) repetido = true; else nomes.push(n); });
       if (repetido) toast("Nome repetido ignorado — use sobrenome se tiver dois iguais");
@@ -455,8 +471,138 @@
         }
         document.getElementById("nomeRev").textContent = g.participantes[alvo];
         this.classList.add("aberto"); document.getElementById("nomeRev").classList.add("mostrar"); confete();
+        setTimeout(() => telaDescobriu(codigo, g, eu, alvo), 1800);
       };
     };
+  }
+
+  /* ---------- Tela especial: mistério resolvido ---------- */
+  function telaDescobriu(codigo, g, eu, alvo) {
+    pararPoll();
+    const nome = g.participantes[eu];
+    const ajudantes = Object.keys(g.tiradas).map(Number).filter(i => i !== eu).map(i => g.participantes[i]);
+    $app.innerHTML = `
+      <section class="festa">
+        <span class="selo">✦ MISTÉRIO RESOLVIDO ✦</span>
+        <h2 class="titulo">Todo mundo ajudou<br>${esc(nome)} a descobrir!</h2>
+        <div class="bilhete">
+          <small>${esc(nome)}, você tirou</small>
+          <div class="alvo" id="alvo">${esc(g.participantes[alvo])}</div>
+          <button class="olho" id="olho">Esconder o nome</button>
+          <p class="dica" style="margin-top:10px">Guarde bem: esta tela não abre de novo. 🤫</p>
+        </div>
+        <div class="ajudantes">
+          <h3>💛 Quem ajudou</h3>
+          <div class="chips">${ajudantes.map(n => `<span class="chip">${esc(n)}</span>`).join("") || `<span class="chip">o grupo todo</span>`}</div>
+        </div>
+        <div class="arte-prev">
+          <img id="arteImg" alt="Arte para compartilhar: todo mundo ajudou ${esc(nome)} a descobrir quem tirou">
+          <p>A arte não mostra quem você tirou — pode postar sem medo.</p>
+        </div>
+        <button id="compart" class="btn ouro">📲 Compartilhar a arte</button>
+        <button id="baixar" class="btn fant" style="color:var(--creme);border-color:rgba(255,255,255,.3)">⬇️ Baixar imagem</button>
+        <button id="volta" class="btn link">Voltar ao grupo</button>
+      </section>`;
+    setTimeout(confete, 200); setTimeout(confete, 900);
+    const $alvo = document.getElementById("alvo"), $olho = document.getElementById("olho");
+    $olho.onclick = () => { const b = $alvo.classList.toggle("borrado"); $olho.textContent = b ? "Mostrar o nome" : "Esconder o nome"; };
+    document.getElementById("volta").onclick = () => telaGrupo(codigo);
+
+    let blob = null;
+    const arquivo = `descobri-${norm(nome).replace(/[^a-z0-9]+/g, "-")}.png`;
+    gerarArte({ nome, grupo: g.nome, ajudantes }).then(b => {
+      blob = b; document.getElementById("arteImg").src = URL.createObjectURL(b);
+    });
+    const texto = `🎁 Mistério resolvido! Todo mundo ajudou ${nome} a descobrir quem tirou no amigo secreto. Obrigado, ${g.nome}! 🎄`;
+    document.getElementById("compart").onclick = async () => {
+      if (!blob) return toast("Gerando a arte…");
+      const file = new File([blob], arquivo, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text: texto }); } catch {}
+      } else {
+        baixar(); window.open("https://wa.me/?text=" + encodeURIComponent(texto + "\n" + linkDoGrupo(codigo)), "_blank");
+        toast("Imagem baixada — anexe no WhatsApp");
+      }
+    };
+    const baixar = () => { if (!blob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = arquivo; a.click(); };
+    document.getElementById("baixar").onclick = baixar;
+  }
+
+  /* ---------- Arte 1080x1920 (status/stories) ---------- */
+  async function gerarArte({ nome, grupo, ajudantes }) {
+    try { await Promise.all([document.fonts.load('800 120px Fraunces'), document.fonts.load('700 40px "DM Sans"'), document.fonts.load('400 40px "DM Sans"')]); } catch {}
+    const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d");
+    const serif = "Fraunces, Georgia, serif", sans = '"DM Sans", system-ui, sans-serif';
+    // fundo
+    let gr = x.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#9b1b2c"); gr.addColorStop(.55, "#5c0d18"); gr.addColorStop(1, "#0f3d22");
+    x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    let rg = x.createRadialGradient(W / 2, 720, 50, W / 2, 720, 620); rg.addColorStop(0, "rgba(233,185,73,.35)"); rg.addColorStop(1, "rgba(233,185,73,0)");
+    x.fillStyle = rg; x.fillRect(0, 0, W, H);
+    // neve
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 140; i++) { x.globalAlpha = .25 + rnd() * .6; x.fillStyle = "#fff"; x.beginPath(); x.arc(rnd() * W, rnd() * H, 2 + rnd() * 5, 0, 7); x.fill(); }
+    x.globalAlpha = 1;
+    // faixa listrada
+    for (let i = 0; i < W; i += 60) { x.fillStyle = ["#e9b949", "#7a1220", "#14532d"][(i / 60) % 3]; x.fillRect(i, 0, 60, 18); x.fillRect(i, H - 18, 60, 18); }
+    x.textAlign = "center"; x.textBaseline = "alphabetic";
+    // selo
+    x.font = `700 34px ${sans}`; x.fillStyle = "#e9b949";
+    x.fillText("✦  MISTÉRIO RESOLVIDO  ✦", W / 2, 170);
+    x.strokeStyle = "rgba(233,185,73,.55)"; x.lineWidth = 3; rr(x, W / 2 - 300, 120, 600, 74, 37); x.stroke();
+    // presente aberto
+    presente(x, W / 2, 640);
+    // texto principal
+    x.fillStyle = "#fbf5ea"; x.font = `800 84px ${serif}`;
+    x.fillText("Todo mundo ajudou", W / 2, 1020);
+    let tam = 150; x.font = `800 ${tam}px ${serif}`;
+    while (x.measureText(nome).width > W - 140 && tam > 70) { tam -= 6; x.font = `800 ${tam}px ${serif}`; }
+    x.shadowColor = "rgba(0,0,0,.35)"; x.shadowBlur = 24; x.shadowOffsetY = 8;
+    x.fillStyle = "#e9b949"; x.fillText(nome, W / 2, 1020 + tam + 20);
+    x.shadowColor = "transparent";
+    x.fillStyle = "#fbf5ea"; x.font = `800 84px ${serif}`;
+    const yDesc = 1020 + tam + 20 + 115;
+    x.fillText("a descobrir quem tirou!", W / 2, yDesc);
+    // ajudantes
+    let y = yDesc + 110;
+    x.font = `700 36px ${sans}`; x.fillStyle = "rgba(251,245,234,.75)";
+    x.fillText("💛  OBRIGADO A", W / 2, y); y += 70;
+    const lista = ajudantes.length ? ajudantes : ["todo o grupo"];
+    x.font = `500 42px ${sans}`;
+    const linhas = []; let atual = "";
+    for (const n of lista) { const t = atual ? atual + "  ·  " + n : n; if (x.measureText(t).width > W - 160 && atual) { linhas.push(atual); atual = n; } else atual = t; }
+    if (atual) linhas.push(atual);
+    const max = 4; const mostrar = linhas.slice(0, max); if (linhas.length > max) mostrar[max - 1] += "  ·  e mais!";
+    x.fillStyle = "#fbf5ea"; mostrar.forEach(l => { x.fillText(l, W / 2, y); y += 62; });
+    // rodapé
+    x.fillStyle = "rgba(251,245,234,.92)"; x.font = `700 40px ${sans}`;
+    x.fillText("🤫 O segredo continua guardado", W / 2, H - 250);
+    x.font = `600 46px ${serif}`; x.fillStyle = "#e9b949";
+    const g = grupo.length > 38 ? grupo.slice(0, 36) + "…" : grupo;
+    x.fillText("🎄 " + g, W / 2, H - 170);
+    x.font = `400 30px ${sans}`; x.fillStyle = "rgba(251,245,234,.6)";
+    x.fillText("Quem Maria Fernanda tirou? · " + location.host + location.pathname.replace(/index\.html$/, ""), W / 2, H - 95);
+    return new Promise(r => c.toBlob(r, "image/png"));
+  }
+  function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  function presente(x, cx, cy) {
+    // brilho
+    x.save(); x.translate(cx, cy - 60);
+    for (let i = 0; i < 16; i++) { x.rotate(Math.PI / 8); x.fillStyle = i % 2 ? "rgba(233,185,73,.18)" : "rgba(255,255,255,.08)"; x.beginPath(); x.moveTo(0, 0); x.lineTo(-40, -420); x.lineTo(40, -420); x.closePath(); x.fill(); }
+    x.restore();
+    // caixa
+    x.fillStyle = "#7a1220"; rr(x, cx - 220, cy, 440, 300, 26); x.fill();
+    x.fillStyle = "rgba(0,0,0,.15)"; rr(x, cx - 220, cy, 440, 40, 0); x.fill();
+    x.fillStyle = "#e9b949"; x.fillRect(cx - 32, cy, 64, 300);
+    // tampa voando
+    x.save(); x.translate(cx - 30, cy - 190); x.rotate(-0.28);
+    x.fillStyle = "#951a2a"; rr(x, -250, 0, 500, 100, 22); x.fill();
+    x.fillStyle = "#e9b949"; x.fillRect(-32, 0, 64, 100);
+    x.font = "150px serif"; x.textAlign = "center"; x.fillText("🎀", 0, 20);
+    x.restore();
+    // estrelinhas saindo
+    x.font = "70px serif"; x.textAlign = "center";
+    [["✨", cx - 150, cy - 40], ["⭐", cx + 170, cy - 110], ["✨", cx + 60, cy - 10]].forEach(([e, a, b]) => x.fillText(e, a, b));
   }
 
   /* ---------- Roteamento por #CODIGO ---------- */
