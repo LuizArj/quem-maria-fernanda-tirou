@@ -177,7 +177,9 @@
       const i = Number(k.replace("p", "")), a = desofusca(v);
       if (Number.isInteger(i) && Number.isInteger(a)) tiradas[i] = a;
     });
-    return { nome: raw.nome || "Amigo secreto", participantes, tiradas };
+    const revelados = {}; // idxPessoa -> timestamp
+    Object.entries(raw.revelados || {}).forEach(([k, v]) => { const i = Number(k.replace("p", "")); if (Number.isInteger(i)) revelados[i] = v; });
+    return { nome: raw.nome || "Amigo secreto", participantes, tiradas, revelados };
   }
 
   /* ---------- A dedução ----------
@@ -334,7 +336,9 @@
           <ul class="pessoas">
             ${g.participantes.map((p, i) => g.tiradas[i] !== undefined
               ? `<li class="feito"><span class="ic">✓</span>${esc(p)}</li>`
-              : `<li class="falta"><span class="ic"></span>${esc(p)} <small style="margin-left:auto">falta marcar</small></li>`).join("")}
+              : g.revelados[i] !== undefined
+                ? `<li class="feito"><span class="ic">🎁</span>${esc(p)} <small style="margin-left:auto">já descobriu</small></li>`
+                : `<li class="falta"><span class="ic"></span>${esc(p)} <small style="margin-left:auto">falta marcar</small></li>`).join("")}
           </ul>
           <button id="compartilhar" class="btn fant">Compartilhar o grupo</button>
         </section>`;
@@ -347,7 +351,7 @@
     poll = setInterval(async () => {
       try {
         const novo = lerGrupo(await store.get(`grupos/${codigo}`));
-        if (novo && JSON.stringify(novo.tiradas) !== JSON.stringify(g.tiradas)) { g = novo; render(); }
+        if (novo && JSON.stringify([novo.tiradas, novo.revelados]) !== JSON.stringify([g.tiradas, g.revelados])) { g = novo; render(); }
       } catch {}
     }, 6000);
   }
@@ -411,6 +415,11 @@
     document.getElementById("eu").onchange = e => {
       if (e.target.value === "") { $res.innerHTML = ""; return; }
       const eu = +e.target.value;
+      if (g.revelados[eu] !== undefined) {
+        const quando = new Date(g.revelados[eu]).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        $res.innerHTML = `<div class="aviso">🔒 O amigo secreto de ${esc(g.participantes[eu])} já foi revelado (${quando}).<br><br>Por segurança, só dá pra ver uma vez — assim ninguém mais consegue espiar.</div>`;
+        return;
+      }
       const outrosFaltam = d.faltam.filter(i => i !== eu).map(i => g.participantes[i]);
       if (d.inconsistente) { $res.innerHTML = `<div class="aviso">⚠️ As marcações do grupo não fecham — alguém marcou errado. Peça para conferirem.</div>`; return; }
       const poss = d.possiveis[eu];
@@ -422,14 +431,29 @@
       $res.innerHTML = `
         <div class="revelar">
           <p class="sub" style="margin:18px 0 0">Descobrimos! Toque no presente 👇</p>
+          <div class="aviso" style="text-align:left">⚠️ <b>Só dá pra abrir uma vez.</b> Depois de aberto, ninguém (nem você) consegue ver de novo neste app. Abra quando estiver sozinho.</div>
           <div class="presente" id="pres" role="button" aria-label="Abrir presente">
             <div class="caixa"></div><div class="fitav"></div><div class="tampa"></div><div class="fitat"></div><div class="no">🎀</div>
           </div>
           <p class="sub" style="margin:0">Você tirou…</p>
-          <div class="nome-revelado" id="nomeRev">${esc(g.participantes[alvo])}</div>
+          <div class="nome-revelado" id="nomeRev"></div>
           <p class="dica" style="margin-top:14px">Não esqueça de novo, hein? 😄</p>
         </div>`;
-      document.getElementById("pres").onclick = function () {
+      let abrindo = false;
+      document.getElementById("pres").onclick = async function () {
+        if (abrindo || this.classList.contains("aberto")) return;
+        if (!confirm(`Você é mesmo ${g.participantes[eu]}?\n\nSó dá pra ver UMA vez. Depois disso fica bloqueado.`)) return;
+        abrindo = true;
+        try {
+          // Trava: registra a revelação ANTES de mostrar. O banco recusa se já existir.
+          const atual = lerGrupo(await store.get(`grupos/${codigo}`));
+          if (atual.revelados[eu] !== undefined) throw new Error("ja");
+          await store.put(`grupos/${codigo}/revelados/p${eu}`, Date.now());
+        } catch (err) {
+          $res.innerHTML = `<div class="aviso">🔒 ${err.message === "ja" || /permiss/i.test(err.message) ? "Esse amigo secreto já foi revelado. Por segurança, só dá pra ver uma vez." : "Não consegui registrar agora (" + esc(err.message) + "). Tente de novo."}</div>`;
+          return;
+        }
+        document.getElementById("nomeRev").textContent = g.participantes[alvo];
         this.classList.add("aberto"); document.getElementById("nomeRev").classList.add("mostrar"); confete();
       };
     };
