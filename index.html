@@ -327,12 +327,12 @@
     if (!g) return telaInicio(`Não achei nenhum grupo com o código ${codigo}.`);
 
     const render = () => {
-      const n = g.participantes.length, feitos = Object.keys(g.tiradas).length;
+      const n = g.participantes.length, feitos = new Set([...Object.keys(g.tiradas), ...Object.keys(g.revelados)]).size;
       const d = deduzir(g);
       const revelados = Object.keys(g.revelados).map(Number);
       const resolvidos = d.faltam.filter(p => d.possiveis[p] && d.possiveis[p].size === 1 && g.revelados[p] === undefined);
       let statusMsg;
-      if (feitos === n) statusMsg = `<div class="aviso ok">Todo mundo marcou! 🎄</div>`;
+      if (feitos === n && !Object.keys(g.revelados).length) statusMsg = `<div class="aviso ok">Todo mundo marcou! 🎄</div>`;
       else if (d.inconsistente) statusMsg = `<div class="aviso">⚠️ As marcações não fecham — alguém deve ter marcado errado. Peça para cada um conferir.</div>`;
       else if (resolvidos.length) statusMsg = `<div class="aviso ok">🔓 Já dá pra descobrir quem ${resolvidos.map(i => esc(g.participantes[i])).join(" e ")} tirou! Se você esqueceu, toque em <b>Esqueci quem tirei</b>.</div>`;
       else if (!revelados.length) statusMsg = `<p class="status-txt" style="margin-top:6px">Quando só faltar quem esqueceu, o app descobre quem ela tirou.</p>`;
@@ -346,7 +346,7 @@
         <section class="cartao">
           <div class="faixa"><h2>${esc(g.nome)}</h2><span class="tag">${codigo}</span></div>
           <div class="progresso"><i style="width:${(feitos / n) * 100}%"></i></div>
-          <p class="status-txt"><b>${feitos}</b> de <b>${n}</b> já marcaram quem tiraram</p>
+          <p class="status-txt"><b>${feitos}</b> de <b>${n}</b> já marcaram ou descobriram</p>
           ${statusMsg}
         </section>
         <div class="acoes">
@@ -356,10 +356,10 @@
         <section class="cartao" style="margin-top:16px">
           <h2 style="font-size:18px">Participantes</h2>
           <ul class="pessoas">
-            ${g.participantes.map((p, i) => g.tiradas[i] !== undefined
-              ? `<li class="feito"><span class="ic">✓</span>${esc(p)}</li>`
-              : g.revelados[i] !== undefined
-                ? `<li class="feito"><span class="ic">🎁</span>${esc(p)} <small style="margin-left:auto">já descobriu</small></li>`
+            ${g.participantes.map((p, i) => g.revelados[i] !== undefined
+              ? `<li class="feito"><span class="ic">🎁</span>${esc(p)} <small style="margin-left:auto">já descobriu</small></li>`
+              : g.tiradas[i] !== undefined
+                ? `<li class="feito"><span class="ic">✓</span>${esc(p)}</li>`
                 : `<li class="falta"><span class="ic"></span>${esc(p)} <small style="margin-left:auto">falta marcar</small></li>`).join("")}
           </ul>
           <button id="compartilhar" class="btn fant">Compartilhar o grupo</button>
@@ -383,7 +383,9 @@
     pararPoll();
     const opts = (lista, ph) => `<option value="">${ph}</option>` + lista.map(i => `<option value="${i}">${esc(g.participantes[i])}</option>`).join("");
     const todos = [...g.participantes.keys()];
-    const naoMarcaram = todos.filter(i => g.tiradas[i] === undefined);
+    const d = deduzir(g);
+    // Quem já descobriu, ou cujo resultado já dá pra deduzir, não marca mais — evita que alguém use essa tela para espiar.
+    const naoMarcaram = todos.filter(i => g.tiradas[i] === undefined && g.revelados[i] === undefined && !(d.possiveis[i] && d.possiveis[i].size === 1));
     $app.innerHTML = `
       <button class="voltar" id="voltar">← Voltar</button>
       <section class="cartao">
@@ -395,7 +397,7 @@
         <select id="alvo" disabled>${opts([], "Primeiro selecione seu nome")}</select>
         <p class="erro" id="err" hidden></p>
         <button id="ok" class="btn prim" disabled>Confirmar</button>
-        ${naoMarcaram.length < todos.length ? `<p class="dica" style="margin-top:14px">Seu nome não aparece? É porque você já marcou.</p>` : ""}
+        ${naoMarcaram.length < todos.length ? `<p class="dica" style="margin-top:14px">Seu nome não aparece? Ou você já marcou, ou o app já consegue descobrir — use <b>Esqueci quem tirei</b>.</p>` : ""}
       </section>`;
     const $eu = document.getElementById("eu"), $alvo = document.getElementById("alvo"), $ok = document.getElementById("ok"), $err = document.getElementById("err");
     $eu.onchange = () => {
@@ -407,12 +409,13 @@
     document.getElementById("voltar").onclick = () => telaGrupo(codigo);
     $ok.onclick = async () => {
       const eu = +$eu.value, alvo = +$alvo.value;
-      if (!confirm(`Confirmar?\n\nEu sou ${g.participantes[eu]} e tirei ${g.participantes[alvo]}.`)) return;
+      if (!confirm(`Confirmar?\n\nEu sou ${g.participantes[eu]} e tirei ${g.participantes[alvo]}.\n\nDepois de salvo não dá pra mudar.`)) return;
       $ok.disabled = true; $ok.textContent = "Salvando…";
       try {
         const atual = lerGrupo(await store.get(`grupos/${codigo}`));
-        if (atual.tiradas[eu] !== undefined) throw new Error("Esse nome já marcou quem tirou. Se foi engano, fale com o organizador.");
-        if (Object.values(atual.tiradas).includes(alvo)) throw new Error(`Alguém já marcou que tirou ${g.participantes[alvo]}. Confira o seu papelzinho — se estiver certo, alguém marcou errado.`);
+        if (atual.tiradas[eu] !== undefined || atual.revelados[eu] !== undefined) throw new Error("Esse nome já foi usado. Se foi engano, fale com o organizador.");
+        // De propósito NÃO avisamos se o nome escolhido já foi tirado por outra pessoa:
+        // esse aviso deixava testar nome por nome até achar o que sobrou. Se houver erro, o grupo mostra que "as marcações não fecham".
         await store.put(`grupos/${codigo}/tiradas/p${eu}`, ofusca(codigo, eu, alvo));
         $app.innerHTML = `<section class="cartao" style="text-align:center"><h2>Prontinho, ${esc(g.participantes[eu])}! ✅</h2><p class="sub" style="margin-top:8px">Obrigado por ajudar. Feliz Natal! 🎄</p><button id="ok2" class="btn prim">Ver o grupo</button></section>`;
         document.getElementById("ok2").onclick = () => telaGrupo(codigo);
@@ -430,7 +433,7 @@
         <h2>Esqueci quem tirei 🙈</h2>
         <p class="sub">Selecione seu nome. Se todo mundo (ou quase todo mundo) já marcou, eu descubro pra você.</p>
         <label for="eu">Quem é você?</label>
-        <select id="eu"><option value="">Selecione seu nome</option>${d.faltam.map(i => `<option value="${i}">${esc(g.participantes[i])}</option>`).join("")}</select>
+        <select id="eu"><option value="">Selecione seu nome</option>${[...new Set([...d.faltam, ...Object.keys(g.revelados).map(Number)])].sort((a, b) => a - b).map(i => `<option value="${i}">${esc(g.participantes[i])}</option>`).join("")}</select>
         <div id="res"></div>
       </section>`;
     document.getElementById("voltar").onclick = () => telaGrupo(codigo);
@@ -472,6 +475,7 @@
           const atual = lerGrupo(await store.get(`grupos/${codigo}`));
           if (atual.revelados[eu] !== undefined) throw new Error("ja");
           await store.put(`grupos/${codigo}/revelados/p${eu}`, Date.now());
+          try { await store.put(`grupos/${codigo}/tiradas/p${eu}`, ofusca(codigo, eu, alvo)); } catch {}
         } catch (err) {
           $res.innerHTML = `<div class="aviso">🔒 ${err.message === "ja" || /permiss/i.test(err.message) ? "Esse amigo secreto já foi revelado. Por segurança, só dá pra ver uma vez." : "Não consegui registrar agora (" + esc(err.message) + "). Tente de novo."}</div>`;
           return;
