@@ -329,12 +329,18 @@
     const render = () => {
       const n = g.participantes.length, feitos = Object.keys(g.tiradas).length;
       const d = deduzir(g);
-      const resolvidos = d.faltam.filter(p => d.possiveis[p] && d.possiveis[p].size === 1);
+      const revelados = Object.keys(g.revelados).map(Number);
+      const resolvidos = d.faltam.filter(p => d.possiveis[p] && d.possiveis[p].size === 1 && g.revelados[p] === undefined);
       let statusMsg;
       if (feitos === n) statusMsg = `<div class="aviso ok">Todo mundo marcou! 🎄</div>`;
       else if (d.inconsistente) statusMsg = `<div class="aviso">⚠️ As marcações não fecham — alguém deve ter marcado errado. Peça para cada um conferir.</div>`;
       else if (resolvidos.length) statusMsg = `<div class="aviso ok">🔓 Já dá pra descobrir quem ${resolvidos.map(i => esc(g.participantes[i])).join(" e ")} tirou! Se você esqueceu, toque em <b>Esqueci quem tirei</b>.</div>`;
-      else statusMsg = `<p class="status-txt" style="margin-top:6px">Quando só faltar quem esqueceu, o app descobre quem ela tirou.</p>`;
+      else if (!revelados.length) statusMsg = `<p class="status-txt" style="margin-top:6px">Quando só faltar quem esqueceu, o app descobre quem ela tirou.</p>`;
+      else statusMsg = "";
+      if (revelados.length) statusMsg += `
+        <div class="aviso ok">🎉 <b>Mistério resolvido!</b> ${revelados.map(i => esc(g.participantes[i])).join(" e ")} já ${revelados.length === 1 ? "descobriu" : "descobriram"} quem ${revelados.length === 1 ? "tirou" : "tiraram"}. Obrigado a todo mundo que ajudou!
+          ${revelados.map(i => `<button class="btn ouro" data-arte="${i}" style="margin-top:12px">🎨 Ver a arte de ${esc(g.participantes[i])}</button>`).join("")}
+        </div>`;
       $app.innerHTML = `
         <button class="voltar" id="voltar">← Outro grupo</button>
         <section class="cartao">
@@ -362,6 +368,7 @@
       document.getElementById("marcar").onclick = () => telaMarcar(codigo, g);
       document.getElementById("esqueci").onclick = () => telaEsqueci(codigo, g);
       document.getElementById("compartilhar").onclick = () => telaCriado(codigo);
+      $app.querySelectorAll("[data-arte]").forEach(b => b.onclick = () => telaDescobriu(codigo, g, +b.dataset.arte, null));
     };
     render();
     poll = setInterval(async () => {
@@ -485,12 +492,12 @@
       <section class="festa">
         <span class="selo">✦ MISTÉRIO RESOLVIDO ✦</span>
         <h2 class="titulo">Todo mundo ajudou<br>${esc(nome)} a descobrir!</h2>
-        <div class="bilhete">
+        ${alvo === null ? "" : `<div class="bilhete">
           <small>${esc(nome)}, você tirou</small>
-          <div class="alvo" id="alvo">${esc(g.participantes[alvo])}</div>
+          <div class="alvo" id="alvo">${alvo === null ? "" : esc(g.participantes[alvo])}</div>
           <button class="olho" id="olho">Esconder o nome</button>
-          <p class="dica" style="margin-top:10px">Guarde bem: esta tela não abre de novo. 🤫</p>
-        </div>
+          <p class="dica" style="margin-top:10px">Guarde bem: o nome não aparece de novo. 🤫</p>
+        </div>`}
         <div class="ajudantes">
           <h3>💛 Quem ajudou</h3>
           <div class="chips">${ajudantes.map(n => `<span class="chip">${esc(n)}</span>`).join("") || `<span class="chip">o grupo todo</span>`}</div>
@@ -504,8 +511,9 @@
         <button id="volta" class="btn link">Voltar ao grupo</button>
       </section>`;
     setTimeout(confete, 200); setTimeout(confete, 900);
+    window.scrollTo(0, 0);
     const $alvo = document.getElementById("alvo"), $olho = document.getElementById("olho");
-    $olho.onclick = () => { const b = $alvo.classList.toggle("borrado"); $olho.textContent = b ? "Mostrar o nome" : "Esconder o nome"; };
+    if ($olho) $olho.onclick = () => { const b = $alvo.classList.toggle("borrado"); $olho.textContent = b ? "Mostrar o nome" : "Esconder o nome"; };
     document.getElementById("volta").onclick = () => telaGrupo(codigo);
 
     let blob = null;
