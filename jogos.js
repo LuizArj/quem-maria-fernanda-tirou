@@ -48,7 +48,25 @@ const idx = p => Number(String(p).replace("p", ""));
 const ordenadas = o => Object.entries(o || {}).sort(([a], [b]) => (a < b ? -1 : 1));
 const ultima = o => { const e = ordenadas(o); return e.length ? e[e.length - 1] : null; };
 const listaQuiz = j => [...QUIZ, ...((j && j.quiz && j.quiz.extras) || [])];
-const cats = j => (j && j.premios && j.premios.categorias) || CATEGORIAS;
+// Categorias: objeto {id: {t, o}}; se o organizador ainda não mexeu, usa as padrão com ids d0..d7
+export function cats(j) {
+  const c = j && j.premios && j.premios.categorias;
+  if (c && typeof c === "object" && Object.keys(c).length) return Object.entries(c).map(([id, v]) => ({ id, t: v.t, o: v.o ?? 0 })).sort((a, b) => a.o - b.o || (a.id < b.id ? -1 : 1));
+  return CATEGORIAS.map((t, i) => ({ id: "d" + i, t, o: i }));
+}
+// Opções de uma categoria: indicações (sem repetir); se ninguém indicou, os participantes
+export function opcoes(j, g, catId) {
+  const sug = ordenadas(j?.premios?.sugestoes?.[catId]).map(([k, v]) => ({ k: "s:" + k, t: v.t, h: v.h || "", p: v.p, sk: k }));
+  const vistos = new Map(), lista = [];
+  sug.forEach(o => { const n = C.norm(o.t + "|" + o.h); if (!vistos.has(n)) { vistos.set(n, o.k); lista.push(o); } });
+  if (lista.length) return { lista, mapa: vistos, indicacoes: true };
+  return { lista: g.participantes.map((t, i) => ({ k: "p:" + i, t })), mapa: new Map(), indicacoes: false };
+}
+const rotulo = (op, k) => (op.lista.find(o => o.k === k) || {}).t;
+const historia = (op, k) => (op.lista.find(o => o.k === k) || {}).h || "";
+const prazoDe = j => j?.premios?.prazo || null;
+const abertas = j => !j?.premios?.fechado && (!prazoDe(j) || Date.now() < prazoDe(j));
+const fmtPrazo = ms => new Date(ms).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const embaralhar = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
 const restante = (r) => Math.max(0, Math.ceil(((r.inicio || 0) + (r.dur || 0) - Date.now()) / 1000));
 
@@ -147,7 +165,7 @@ export const host = {
     await definirEstado(g, { jogo: "quiz", rodada: k });
   },
   async quizRevelar(g, j) { const r = j?.estado?.rodada; if (r) await C.db.set(caminho(g, `quiz/rodadas/${r}/revelado`), true); },
-  async premio(g, j, cat) { await definirEstado(g, { jogo: "premios", cat, fase: "votando" }); },
+  async premio(g, j, catId) { await definirEstado(g, { jogo: "premios", cat: catId ?? cats(j)[0].id, fase: "votando" }); },
   async premioResultado(g, j) { await definirEstado(g, { ...j.estado, fase: "resultado" }); },
   async zerar(g) { await C.db.set(caminho(g), { estado: { jogo: "lobby", desde: Date.now() } }); }
 };
@@ -158,17 +176,91 @@ export function abaJogos(me, c) {
   if (!me.jogosDesliga) {
     me.jogosDesliga = C.db.ouvir(caminho(g), v => { me.jogos = v || {}; if (me.aba === "jogos") desenharAbaJogos(me); }, () => {});
   }
-  c.innerHTML = `<div id="jgHost"></div><div id="jgJogo"></div>`;
-  me.jgChave = null;
+  c.innerHTML = `<div id="jgHost"></div><div id="jgJogo"></div><div id="jgFesta"></div>`;
+  me.jgChave = null; me.festaChave = null;
   desenharAbaJogos(me);
 }
 
 export function atualizarJogos(me) { desenharAbaJogos(me); }
+
+/* =========================== Preparar a festa: indicações =========================== */
+function desenharFesta(me, $f) {
+  const g = me.g, j = me.jogos || {}, cs = cats(j), ab = abertas(j), prazo = prazoDe(j);
+  const chave = JSON.stringify([cs, j.premios?.sugestoes || {}, prazo, j.premios?.fechado, me.eu, me.admin, me.festaAberta]);
+  if (chave === me.festaChave) return;
+  const foco = document.activeElement;
+  if (foco && $f.contains(foco) && /INPUT|TEXTAREA|SELECT/.test(foco.tagName)) { // não atrapalha quem está digitando
+    if (!me.festaEsperando) { me.festaEsperando = true; foco.addEventListener("blur", () => { me.festaEsperando = false; setTimeout(() => { const f = document.getElementById("jgFesta"); if (f) desenharFesta(me, f); }, 200); }, { once: true }); }
+    return;
+  }
+  me.festaChave = chave;
+  const emJogo = (j.estado?.jogo || "lobby") !== "lobby";
+  const sug = id => ordenadas(j.premios?.sugestoes?.[id]);
+  const podeApagar = v => me.admin || (me.eu != null && v.p === "p" + me.eu);
+  const card = c => {
+    const l = sug(c.id);
+    return `<div class="desejo cat"><h4>${C.esc(c.t)}${me.admin ? `<button class="btn fant peq" data-delcat="${C.esc(c.id)}" style="margin-left:auto">remover</button>` : ""}</h4>
+      <div class="indics">${l.length ? l.map(([k, v]) => `<div class="indic"><div><b>${C.esc(v.t)}</b>${v.h ? `<span>“${C.esc(v.h)}”</span>` : ""}</div>${podeApagar(v) ? `<button data-delsug="${C.esc(c.id)}/${C.esc(k)}" aria-label="Apagar">✕</button>` : ""}</div>`).join("") : `<span class="dica" style="margin:0">Nenhuma indicação ainda</span>`}</div>
+      ${ab && me.eu != null ? `<div class="form-ind">
+        <input type="text" maxlength="60" list="dlNomes" placeholder="Quem (ou o quê)?" data-ind="${C.esc(c.id)}">
+        <textarea maxlength="200" placeholder="Qual a história? (opcional) Ex.: quando caiu na piscina de celular e tudo 😂" data-hist="${C.esc(c.id)}"></textarea>
+        <button class="btn prim" data-indok="${C.esc(c.id)}" style="margin-top:6px">Indicar</button></div>` : ""}
+    </div>`;
+  };
+  const corpo = `
+    <p class="sub">${ab ? `Antes da festa, cada um indica quem (ou o quê) merece cada prêmio. ${prazo ? `Prazo: <b>${C.esc(fmtPrazo(prazo))}</b>.` : ""} Na festa, todo mundo vota ao vivo entre as indicações — o resultado aparece na TV! 🏆` : `As indicações estão <b>encerradas</b>. Agora é votar na festa! 🏆`}</p>
+    ${me.eu == null && ab ? `<div class="aviso info">${g.modo === "app" ? "Abra o seu link pessoal para indicar." : "Escolha quem você é na aba Início para indicar."}</div>` : ""}
+    <datalist id="dlNomes">${g.participantes.map(p => `<option value="${C.esc(p)}">`).join("")}</datalist>
+    ${cs.map(card).join("")}
+    ${me.admin ? `<div class="admin-pessoa" style="margin-top:14px"><b>Organizador</b>
+      <div class="lista-add" style="margin-top:8px"><input type="text" id="novaCat" maxlength="80" placeholder="Nova categoria, ex.: 🎤 Melhor no karaokê"><button class="btn verm" id="addCat">+</button></div>
+      <label for="prazo">Prazo para indicações</label>
+      <div class="lista-add"><input type="datetime-local" id="prazo" value="${prazo ? new Date(prazo - new Date(prazo).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : ""}"><button class="btn prim" id="salvaPrazo" aria-label="Salvar">✓</button></div>
+      <div class="acoes-adm">${j.premios?.fechado ? `<button class="btn fant peq" id="reabrir">Reabrir indicações</button>` : `<button class="btn fant peq" id="fechar">Encerrar indicações agora</button>`}</div>
+    </div>` : ""}
+    <button class="btn ouro" id="chamar">📣 Chamar o grupo para indicar</button>`;
+  $f.innerHTML = `<section class="cartao"><div class="faixa"><h2>🎉 Preparar a festa</h2><span class="tag">${ab ? "INDICAÇÕES ABERTAS" : "ENCERRADAS"}</span></div>
+    ${emJogo && !me.festaAberta ? `<button class="btn fant" id="abreFesta">Ver indicações do "Melhores do ano"</button>` : corpo}</section>`;
+  const on = (sel, fn) => $f.querySelectorAll(sel).forEach(el => el.onclick = async () => { try { await fn(el); } catch (err) { C.toast(C.erroAmigavel(err)); } });
+  on("#abreFesta", () => { me.festaAberta = true; me.festaChave = null; desenharFesta(me, $f); });
+  const indicar = async id => {
+    const inp = $f.querySelector(`[data-ind="${CSS.escape(id)}"]`), th = $f.querySelector(`[data-hist="${CSS.escape(id)}"]`);
+    const t = inp.value.trim().replace(/\s+/g, " "), h = th.value.trim().replace(/\s+/g, " ");
+    if (!t) return C.toast("Diga quem (ou o quê) você indica");
+    const ja = sug(id).some(([, v]) => C.norm(v.t + "|" + (v.h || "")) === C.norm(t + "|" + h));
+    if (ja) { inp.value = ""; th.value = ""; return C.toast("Essa indicação já está na lista 😉"); }
+    const dado = { t: t.slice(0, 60), p: "p" + me.eu, em: Date.now() }; if (h) dado.h = h.slice(0, 200);
+    try { await C.db.set(caminho(g, `premios/sugestoes/${id}/${C.db.chave()}`), dado); inp.value = ""; th.value = ""; C.toast("Indicação enviada! 🏆"); }
+    catch (err) { C.toast(abertas(me.jogos) ? C.erroAmigavel(err) : "As indicações já foram encerradas"); }
+  };
+  on("[data-indok]", el => indicar(el.dataset.indok));
+
+  on("[data-delsug]", async el => { if (!confirm("Apagar esta indicação?")) return; await C.db.remove(caminho(g, `premios/sugestoes/${el.dataset.delsug}`)); });
+  // organizador
+  const materializar = async () => { // grava as categorias padrão no banco antes de editar
+    if (j.premios?.categorias) return;
+    const o = {}; cats(j).forEach(c => o[c.id] = { t: c.t, o: c.o }); await C.db.set(caminho(g, "premios/categorias"), o);
+  };
+  on("#addCat", async () => {
+    const t = document.getElementById("novaCat").value.trim(); if (!t) return C.toast("Escreva o nome da categoria");
+    await materializar(); const o = Math.max(0, ...cats(me.jogos).map(c => c.o)) + 1;
+    await C.db.set(caminho(g, `premios/categorias/${C.db.chave()}`), { t: t.slice(0, 80), o }); C.toast("Categoria criada!");
+  });
+  on("[data-delcat]", async el => {
+    if (!confirm("Remover esta categoria e as indicações dela?")) return;
+    await materializar(); await C.db.remove(caminho(g, `premios/categorias/${el.dataset.delcat}`)); await C.db.remove(caminho(g, `premios/sugestoes/${el.dataset.delcat}`));
+  });
+  on("#salvaPrazo", async () => { const v = document.getElementById("prazo").value; if (!v) { await C.db.remove(caminho(g, "premios/prazo")); return C.toast("Sem prazo"); } await C.db.set(caminho(g, "premios/prazo"), new Date(v).getTime()); C.toast("Prazo salvo!"); });
+  on("#fechar", () => C.db.set(caminho(g, "premios/fechado"), true));
+  on("#reabrir", async () => { await C.db.set(caminho(g, "premios/fechado"), false); });
+  on("#chamar", () => window.open(C.wa(`🏆 Melhores do ano do "${g.nome}"! Entre e indique quem merece cada prêmio${prazo ? ` até ${fmtPrazo(prazo)}` : ""} — na festa a gente vota ao vivo na TV! 🎄\n${location.origin}${location.pathname}#${g.codigo}`), "_blank"));
+}
 function desenharAbaJogos(me) {
   const g = me.g, j = me.jogos || {};
   const $h = document.getElementById("jgHost"), $j = document.getElementById("jgJogo");
   if (!$h || !$j) return;
   if (me.admin) desenharHost(me, $h);
+  const $f = document.getElementById("jgFesta"); if ($f) desenharFesta(me, $f);
   const e = j.estado || { jogo: "lobby" };
   const chave = [e.jogo, e.rodada, e.cat, e.fase, me.eu].join("|");
   if (me.eu == null) {
@@ -182,7 +274,7 @@ function desenharAbaJogos(me) {
 function desenharHost(me, $h) {
   const g = me.g, j = me.jogos || {}, e = j.estado || { jogo: "lobby" };
   const tv = `${location.origin}${location.pathname}#${g.codigo}/tv`;
-  const chaveH = [e.jogo, e.rodada, e.fase, e.cat, JSON.stringify(cats(j)).length, (j.quiz?.extras || []).length].join("|");
+  const chaveH = [e.jogo, e.rodada, e.fase, e.cat, JSON.stringify(cats(j)), (j.quiz?.extras || []).length].join("|");
   if (me.hostChave === chaveH && $h.innerHTML) return;
   me.hostChave = chaveH;
   let ctrl = "";
@@ -196,10 +288,10 @@ function desenharHost(me, $h) {
     const q = j.quiz?.rodadas?.[e.rodada];
     ctrl = `${q && !q.revelado ? `<button class="btn ouro" id="hRev">👀 Revelar resposta</button>` : ""}<button class="btn prim" id="hQuiz">❓ Próxima pergunta</button>`;
   } else if (e.jogo === "premios") {
-    const cs = cats(j);
+    const cs = cats(j), pos = cs.findIndex(c => c.id === e.cat);
     ctrl = `${e.fase === "votando" ? `<button class="btn ouro" id="hRes">🏆 Mostrar vencedor</button>` : ""}
-      ${e.cat + 1 < cs.length ? `<button class="btn prim" id="hCat">➡️ Próxima categoria</button>` : ""}
-      <div class="lista-add" style="margin-top:8px"><select id="hCatSel">${cs.map((t, i) => `<option value="${i}" ${i === e.cat ? "selected" : ""}>${C.esc(t)}</option>`).join("")}</select><button class="btn verm" id="hCatOk">✓</button></div>`;
+      ${pos + 1 < cs.length ? `<button class="btn prim" id="hCat">➡️ Próxima categoria</button>` : ""}
+      <div class="lista-add" style="margin-top:8px"><select id="hCatSel">${cs.map(c => `<option value="${C.esc(c.id)}" ${c.id === e.cat ? "selected" : ""}>${C.esc(c.t)}</option>`).join("")}</select><button class="btn verm" id="hCatOk">✓</button></div>`;
   }
   $h.innerHTML = `<section class="cartao host">
     <div class="faixa"><h2>🎙️ Apresentador</h2><span class="tag">${e.jogo === "lobby" ? "PAUSA" : C.esc(nomeJogo(e.jogo))}</span></div>
@@ -214,9 +306,7 @@ function desenharHost(me, $h) {
     ${ctrl}
     ${e.jogo !== "lobby" ? `<button class="btn fant" id="hLobby">⏸️ Pausar (tela de placar)</button>` : ""}
     <details class="extra"><summary>Personalizar</summary>
-      <label>Categorias do "Melhores do ano" (uma por linha)</label>
-      <textarea id="hCats" style="min-height:140px">${C.esc(cats(j).join("\n"))}</textarea>
-      <button class="btn fant" id="hCatsSalva">Salvar categorias</button>
+      <p class="dica">As categorias do "Melhores do ano" e o prazo das indicações ficam em <b>🎉 Preparar a festa</b>, logo abaixo.</p>
       <label>Pergunta sobre a família no quiz</label>
       <input type="text" id="qP" maxlength="160" placeholder="Quem chegou mais atrasado no Natal passado?">
       <div class="linha2" style="margin-top:6px"><input type="text" id="qO0" maxlength="60" placeholder="✅ Resposta certa"><input type="text" id="qO1" maxlength="60" placeholder="Errada 1"></div>
@@ -232,7 +322,7 @@ function desenharHost(me, $h) {
       if (k === "revelacao") await host.revelacaoProxima(g, jj);
       if (k === "desenho") await host.desenhoNovo(g, jj);
       if (k === "quiz") await host.quizProxima(g, jj);
-      if (k === "premios") await host.premio(g, jj, 0);
+      if (k === "premios") await host.premio(g, jj, cats(jj)[0].id);
     } catch (err) { C.toast(C.erroAmigavel(err)); }
   });
   on("hProx", () => host.revelacaoProxima(g, me.jogos));
@@ -241,10 +331,9 @@ function desenharHost(me, $h) {
   on("hQuiz", () => host.quizProxima(g, me.jogos));
   on("hRev", () => host.quizRevelar(g, me.jogos));
   on("hRes", () => host.premioResultado(g, me.jogos));
-  on("hCat", () => host.premio(g, me.jogos, (me.jogos.estado.cat || 0) + 1));
-  on("hCatOk", () => host.premio(g, me.jogos, +document.getElementById("hCatSel").value));
+  on("hCat", () => { const cs = cats(me.jogos), i = cs.findIndex(c => c.id === me.jogos.estado.cat); return host.premio(g, me.jogos, cs[Math.min(i + 1, cs.length - 1)].id); });
+  on("hCatOk", () => host.premio(g, me.jogos, document.getElementById("hCatSel").value));
   on("hLobby", () => host.lobby(g));
-  on("hCatsSalva", async () => { const l = document.getElementById("hCats").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 30).map(s => s.slice(0, 80)); await C.db.set(caminho(g, "premios/categorias"), l.length ? l : CATEGORIAS); C.toast("Categorias salvas"); });
   on("qAdd", async () => {
     const p = document.getElementById("qP").value.trim(), o = [0, 1, 2, 3].map(i => document.getElementById("qO" + i).value.trim()).filter(Boolean);
     if (!p || o.length < 2) return C.toast("Escreva a pergunta e pelo menos 2 respostas");
@@ -426,23 +515,24 @@ function jQuiz(me, $j, j, e, mudou) {
 
 /* ---------- Melhores do ano ---------- */
 function jPremios(me, $j, j, e) {
-  const g = me.g, cs = cats(j), cat = e.cat || 0, titulo = cs[cat] || "";
-  const votos = j.premios?.votos?.[cat] || {};
+  const g = me.g, cs = cats(j), cat = cs.find(c => c.id === e.cat) || cs[0];
+  const op = opcoes(j, g, cat.id);
+  const votos = j.premios?.votos?.[cat.id] || {};
   const meu = votos["p" + me.eu];
   if (e.fase === "resultado") {
     const cont = contarVotos(votos); const top = cont[0];
-    $j.innerHTML = `<section class="cartao" style="text-align:center"><span class="tag">MELHORES DO ANO</span><h2 style="margin-top:10px">${C.esc(titulo)}</h2>
-      ${top ? `<div class="grande">🏆 ${C.esc(g.participantes[top[0]])}</div><p class="sub">${top[1]} voto${top[1] === 1 ? "" : "s"}</p>` : `<p class="sub">Ninguém votou 😅</p>`}</section>`;
+    $j.innerHTML = `<section class="cartao" style="text-align:center"><span class="tag">MELHORES DO ANO</span><h2 style="margin-top:10px">${C.esc(cat.t)}</h2>
+      ${top ? `<div class="grande">🏆 ${C.esc(rotulo(op, top[0]) || "?")}</div>${historia(op, top[0]) ? `<p class="sub">“${C.esc(historia(op, top[0]))}”</p>` : ""}<p class="sub">${top[1]} voto${top[1] === 1 ? "" : "s"}</p>` : `<p class="sub">Ninguém votou 😅</p>`}</section>`;
     return;
   }
-  $j.innerHTML = `<section class="cartao"><span class="tag">MELHORES DO ANO</span><h2 style="margin:10px 0 4px">${C.esc(titulo)}</h2>
-    <p class="sub">Toque em quem merece. Dá pra mudar o voto até o apresentador mostrar o vencedor.</p>
-    <div class="nomes">${g.participantes.map((p, i) => `<button data-voto="${i}" class="${meu === i ? "on" : ""}">${C.esc(p)}${i === me.eu ? " (eu)" : ""}</button>`).join("")}</div></section>`;
+  $j.innerHTML = `<section class="cartao"><span class="tag">MELHORES DO ANO · VOTE AGORA</span><h2 style="margin:10px 0 4px">${C.esc(cat.t)}</h2>
+    <p class="sub">${op.indicacoes ? "Estas foram as indicações do grupo." : "Ninguém indicou nada nesta categoria, então vale qualquer participante."} Dá pra mudar o voto até o apresentador mostrar o vencedor.</p>
+    <div class="nomes ${op.lista.some(o => o.h) ? "uma" : ""}">${op.lista.map(o => `<button data-voto="${C.esc(o.k)}" class="${meu === o.k ? "on" : ""}">${C.esc(o.t)}${o.h ? `<small>${C.esc(o.h)}</small>` : ""}</button>`).join("")}</div></section>`;
   $j.querySelectorAll("[data-voto]").forEach(b => b.onclick = async () => {
-    try { await C.db.set(caminho(g, `premios/votos/${cat}/p${me.eu}`), +b.dataset.voto); } catch (err) { C.toast(C.erroAmigavel(err)); }
+    try { await C.db.set(caminho(g, `premios/votos/${cat.id}/p${me.eu}`), b.dataset.voto); } catch (err) { C.toast(C.erroAmigavel(err)); }
   });
 }
-function contarVotos(v) { const c = {}; Object.values(v || {}).forEach(i => c[i] = (c[i] || 0) + 1); return Object.entries(c).map(([i, n]) => [+i, n]).sort((a, b) => b[1] - a[1]); }
+function contarVotos(v) { const c = {}; Object.values(v || {}).forEach(k => c[k] = (c[k] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1]); }
 
 /* =========================== Modo TV =========================== */
 export async function telaTV(codigo, $app) {
@@ -565,25 +655,29 @@ function tvQuiz(tv, $p, j, e, g) {
 }
 
 function tvPremios(tv, $p, j, e, g) {
-  const cs = cats(j), cat = e.cat || 0, votos = j.premios?.votos?.[cat] || {}, cont = contarVotos(votos);
+  const cs = cats(j), pos = Math.max(0, cs.findIndex(c => c.id === e.cat)), cat = cs[pos];
+  const op = opcoes(j, g, cat.id), votos = j.premios?.votos?.[cat.id] || {}, cont = contarVotos(votos);
+  const nome = k => C.esc(rotulo(op, k) || "?");
+  const hist = k => historia(op, k) ? `<small class="hist">“${C.esc(historia(op, k))}”</small>` : "";
   const total = Object.keys(votos).length;
   if (e.fase === "resultado") {
-    const ch = `pre|${cat}|res`; if (tv.chave === ch) return; tv.chave = ch;
+    const ch = `pre|${cat.id}|res`; if (tv.chave === ch) return; tv.chave = ch;
     const [a, b, c] = cont;
-    $p.innerHTML = `<div class="tv-centro"><span class="tv-tag">MELHORES DO ANO</span><h2 class="tv-chamada">${C.esc(cs[cat] || "")}</h2>
+    $p.innerHTML = `<div class="tv-centro"><span class="tv-tag">MELHORES DO ANO</span><h2 class="tv-chamada">${C.esc(cat.t)}</h2>
       ${a ? `<div class="tv-podio">
-        ${b ? `<div class="pd p2"><b>${C.esc(g.participantes[b[0]])}</b><div>🥈<small>${b[1]}</small></div></div>` : `<div class="pd p2 vazio"></div>`}
-        <div class="pd p1"><b>${C.esc(g.participantes[a[0]])}</b><div>🏆<small>${a[1]} voto${a[1] === 1 ? "" : "s"}</small></div></div>
-        ${c ? `<div class="pd p3"><b>${C.esc(g.participantes[c[0]])}</b><div>🥉<small>${c[1]}</small></div></div>` : `<div class="pd p3 vazio"></div>`}
+        ${b ? `<div class="pd p2"><b>${nome(b[0])}</b><div>🥈<small>${b[1]}</small></div></div>` : `<div class="pd p2 vazio"></div>`}
+        <div class="pd p1"><b>${nome(a[0])}${hist(a[0])}</b><div>🏆<small>${a[1]} voto${a[1] === 1 ? "" : "s"}</small></div></div>
+        ${c ? `<div class="pd p3"><b>${nome(c[0])}</b><div>🥉<small>${c[1]}</small></div></div>` : `<div class="pd p3 vazio"></div>`}
       </div>` : `<p class="tv-sub">Ninguém votou 😅</p>`}</div>`;
     festejar(tv, ch); return;
   }
-  const ch = `pre|${cat}|vot`;
+  const ch = `pre|${cat.id}|vot|${op.lista.length}`;
   const max = Math.max(1, ...cont.map(x => x[1]));
-  const barras = cont.slice(0, 8).map(([i, n]) => `<div class="tv-barra"><span>${C.esc(g.participantes[i])}</span><i style="width:${(n / max) * 100}%"></i><b>${n}</b></div>`).join("");
+  const barras = cont.slice(0, 8).map(([k, n]) => `<div class="tv-barra"><span>${nome(k)}${hist(k)}</span><i style="width:${(n / max) * 100}%"></i><b>${n}</b></div>`).join("");
+  const indic = op.indicacoes ? `<div class="tv-indic">${op.lista.slice(0, 10).map(o => `<div><b>${C.esc(o.t)}</b>${o.h ? `<span>“${C.esc(o.h)}”</span>` : ""}</div>`).join("")}</div>` : "";
   if (tv.chave !== ch) {
     tv.chave = ch;
-    $p.innerHTML = `<div class="tv-centro"><span class="tv-tag">MELHORES DO ANO · ${cat + 1}/${cs.length}</span><h1 class="tv-cat">${C.esc(cs[cat] || "")}</h1>
-      <p class="tv-sub">Vote pelo celular! <b id="tvN">${total}</b> votos</p><div class="tv-barras" id="tvBarras">${barras}</div></div>`;
+    $p.innerHTML = `<div class="tv-centro"><span class="tv-tag">MELHORES DO ANO · ${pos + 1}/${cs.length}</span><h1 class="tv-cat">${C.esc(cat.t)}</h1>
+      ${indic}<p class="tv-sub">Vote pelo celular! <b id="tvN">${total}</b> votos</p><div class="tv-barras" id="tvBarras">${barras}</div></div>`;
   } else { document.getElementById("tvN").textContent = total; document.getElementById("tvBarras").innerHTML = barras; }
 }

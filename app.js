@@ -385,7 +385,7 @@ function render(me) {
   const g = me.g;
   const minhasPerg = me.eu != null ? g.perguntas.filter(q => q.para === me.eu && !q.resposta).length : 0;
   const abas = [["inicio", "🎁", "Início"], ["desejos", "📝", "Desejos"], ["perguntas", "💬", "Perguntas", minhasPerg], ["grupo", "👥", "Grupo"]];
-  abas.splice(3, 0, ["jogos", "🎮", "Jogos"]);
+  abas.splice(3, 0, ["jogos", "🎉", "Festa"]);
   if (me.admin) abas.push(["organizar", "⚙️", "Organizar"]);
   if (g.legado) abas.splice(1, 3);
   if (me.aba !== "jogos" && me.jogosDesliga) { me.jogosDesliga(); me.jogosDesliga = null; clearInterval(me.jgTimer); me.hostChave = null; }
@@ -412,8 +412,13 @@ function render(me) {
 function abaInicio(me, c) {
   const g = me.g;
   if (g.legado) return abaInicioLegado(me, c);
-  if (g.modo === "app") return abaInicioApp(me, c);
-  return abaInicioPapel(me, c);
+  if (g.modo === "app") abaInicioApp(me, c); else abaInicioPapel(me, c);
+  if (me.eu != null || me.admin) {
+    const s = document.createElement("section"); s.className = "cartao";
+    s.innerHTML = `<h3>🎉 Preparar a festa</h3><p class="sub" style="margin-bottom:0">Mande suas indicações para o <b>Melhores do ano</b> — na festa a gente vota ao vivo na TV!</p><button class="btn ouro" id="irFesta">🏆 Indicar agora</button>`;
+    c.appendChild(s);
+    document.getElementById("irFesta").onclick = () => { me.aba = "jogos"; render(me); };
+  }
 }
 
 function abaInicioApp(me, c) {
@@ -901,7 +906,7 @@ addEventListener("hashchange", rota);
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
-Jogos.configurar({ get db() { return db; }, esc, toast, confete, tocarSinos, norm, copiar, erroAmigavel, lerGrupo });
+Jogos.configurar({ get db() { return db; }, esc, toast, confete, tocarSinos, norm, copiar, erroAmigavel, lerGrupo, wa });
 iniciarBanco().then(rota).catch(e => {
   console.error(e);
   $app.innerHTML = `<section class="cartao"><h2>Ops!</h2><p class="sub">Não consegui conectar. Verifique a internet e tente de novo.</p><p class="dica">${esc(e.message || e)}</p><button class="btn prim" onclick="location.reload()">Tentar de novo</button></section>`;

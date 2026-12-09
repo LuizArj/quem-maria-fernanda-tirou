@@ -223,14 +223,49 @@
         },
         "premios": {
           "categorias": {
-            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())"
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            "$id": {
+              ".validate": "newData.hasChildren(['t']) && newData.child('t').isString() && newData.child('t').val().length > 0 && newData.child('t').val().length <= 80"
+            }
+          },
+          "prazo": {
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.isNumber()"
+          },
+          "fechado": {
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.isBoolean()"
+          },
+          "sugestoes": {
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            "$cat": {
+              "$k": {
+                ".write": "(!data.exists() && newData.child('p').val() === root.child('grupos/'+$c+'/quem/'+auth.uid).val() && root.child('jogos/'+$c+'/premios/fechado').val() !== true && (!root.child('jogos/'+$c+'/premios/prazo').exists() || now < root.child('jogos/'+$c+'/premios/prazo').val())) || (data.exists() && !newData.exists() && data.child('p').val() === root.child('grupos/'+$c+'/quem/'+auth.uid).val())",
+                ".validate": "newData.hasChildren(['t', 'p', 'em']) && $cat.matches(/^[A-Za-z0-9_-]{1,40}$/)",
+                "t": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+                },
+                "h": {
+                  ".validate": "newData.isString() && newData.val().length <= 200"
+                },
+                "p": {
+                  ".validate": "newData.isString()"
+                },
+                "em": {
+                  ".validate": "newData.isNumber()"
+                },
+                "$outro": {
+                  ".validate": false
+                }
+              }
+            }
           },
           "votos": {
             ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
             "$cat": {
               "$p": {
                 ".write": "root.child('grupos/'+$c+'/quem/'+auth.uid).val() === $p",
-                ".validate": "newData.isNumber()"
+                ".validate": "newData.isString() && newData.val().length <= 40"
               }
             }
           }

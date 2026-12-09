@@ -17,7 +17,7 @@ App de amigo secreto de Natal, 100% gratuito (GitHub Pages + Firebase Spark).
 Abra `…/#CÓDIGO/tv` no notebook ligado na TV (ou no navegador da Smart TV). O organizador controla pela aba **🎮 Jogos** no celular; cada participante joga pelo próprio celular.
 - **🎁 Revelação com palpites** — quem entrega dá pistas, todos chutam no celular, a TV revela. Corrente automática: quem recebeu entrega o próximo.
 - **🎨 Imagem & Ação** — quem desenha vê a palavra e desenha no celular; o desenho aparece ao vivo na TV; os outros chutam (90 s).
-- **🏆 Melhores do ano** — votação ao vivo com barras e pódio. Categorias editáveis.
+- **🏆 Melhores do ano** — *antes da festa*, na aba 🎉 Festa → "Preparar a festa", cada um manda indicações por categoria (quem/o quê + a história), até o prazo definido pelo organizador. Na festa, todos votam ao vivo entre as indicações, com barras e pódio na TV. Categorias editáveis.
 - **❓ Quiz de Natal** — 20 perguntas prontas + perguntas sobre a família criadas pelo organizador.
 - Placar único somado de todos os jogos; QR code na TV para entrar.
 
