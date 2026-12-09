@@ -4,18 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quem Maria Fernanda Tirou? 🎄</title>
-<meta name="description" content="Esqueceu quem você tirou no amigo secreto? Descubra aqui.">
-<meta name="theme-color" content="#7a1220">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<meta name="description" content="Amigo secreto de Natal: sorteio, lista de desejos, perguntas anônimas e quem esqueceu quem tirou descobre aqui.">
+<meta name="theme-color" content="#5c0d18">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta property="og:title" content="Quem Maria Fernanda Tirou? 🎄">
+<meta property="og:description" content="O amigo secreto da família, do sorteio à troca.">
+<meta property="og:image" content="icons/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<script>
-  /* ===================== CONFIGURAÇÃO =====================
-     Cole aqui a URL do seu Firebase Realtime Database, ex:
-     "https://quem-maria-fernanda-default-rtdb.firebaseio.com"
-     Deixe vazio ("") para o MODO DEMONSTRAÇÃO (dados só neste aparelho). */
-  window.FIREBASE_DB_URL = "https://quem-maria-fernanda-tirou-default-rtdb.firebaseio.com";
-</script>
 <style>
   :root{
     --vinho:#7a1220; --vinho-2:#5c0d18; --pinho:#14532d; --pinho-2:#0f3d22;
@@ -25,68 +23,76 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{min-height:100%}
   body{
-    font-family:"DM Sans",system-ui,sans-serif;color:var(--tinta);
-    background:var(--vinho-2);
-    background-image:
-      radial-gradient(circle at 20% 0%, #9b1b2c 0, transparent 55%),
-      radial-gradient(circle at 100% 100%, #0f3d22 0, transparent 50%);
-    background-attachment:fixed;
-    -webkit-font-smoothing:antialiased;
+    font-family:"DM Sans",system-ui,sans-serif;color:var(--tinta);background:var(--vinho-2);
+    background-image:radial-gradient(circle at 20% 0%,#9b1b2c 0,transparent 55%),radial-gradient(circle at 100% 100%,#0f3d22 0,transparent 50%);
+    background-attachment:fixed;-webkit-font-smoothing:antialiased;
   }
   #neve{position:fixed;inset:0;pointer-events:none;z-index:0}
-  main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:28px 18px 60px}
-  header.topo{text-align:center;color:var(--creme);margin:8px 0 22px}
-  header.topo .laco{font-size:42px;display:block;margin-bottom:6px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.3))}
-  header.topo h1{font-family:"Fraunces",serif;font-weight:800;font-size:clamp(28px,8vw,38px);line-height:1.05;letter-spacing:-.5px}
+  /* pisca-pisca */
+  .luzes{position:fixed;top:-6px;left:0;right:0;height:46px;z-index:2;pointer-events:none;display:flex;justify-content:space-around;overflow:hidden}
+  .luzes::before{content:"";position:absolute;top:0;left:-5%;width:110%;height:26px;border-bottom:2px solid #24130f;border-radius:0 0 50% 50%/0 0 100% 100%}
+  .luzes i{position:relative;top:16px;width:11px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 10px 3px var(--c);animation:pisca 1.6s infinite alternate;animation-delay:var(--d)}
+  .luzes i::before{content:"";position:absolute;top:-5px;left:2px;width:7px;height:6px;background:#3a2a22;border-radius:2px}
+  .luzes i:nth-child(odd){top:22px}
+  @keyframes pisca{0%,40%{opacity:1}100%{opacity:.28;box-shadow:none}}
+  main{position:relative;z-index:1;max-width:540px;margin:0 auto;padding:44px 16px 70px}
+  header.topo{text-align:center;color:var(--creme);margin:10px 0 20px}
+  header.topo .laco{font-size:40px;display:block;margin-bottom:4px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.3))}
+  header.topo h1{font-family:"Fraunces",serif;font-weight:800;font-size:clamp(27px,8vw,36px);line-height:1.05;letter-spacing:-.5px}
   header.topo h1 em{font-style:normal;color:var(--ouro)}
   header.topo p{opacity:.8;margin-top:8px;font-size:15px}
-  .cartao{background:var(--papel);border-radius:var(--raio);padding:22px 20px;box-shadow:0 18px 40px -16px rgba(0,0,0,.55);margin-bottom:16px;position:relative}
-  .cartao h2{font-family:"Fraunces",serif;font-size:22px;margin-bottom:6px}
-  .cartao p.sub{color:var(--mudo);font-size:14.5px;line-height:1.45;margin-bottom:16px}
-  label{display:block;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mudo);margin:14px 0 6px}
-  input[type=text],select{
-    width:100%;font:inherit;font-size:17px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--linha);
-    background:#fff;color:var(--tinta);outline:none;appearance:none;-webkit-appearance:none
-  }
+  .som{position:fixed;right:14px;bottom:16px;z-index:3;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.2);color:#fff;width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer}
+  .cartao{background:var(--papel);border-radius:var(--raio);padding:20px 18px;box-shadow:0 18px 40px -16px rgba(0,0,0,.55);margin-bottom:14px;position:relative}
+  .cartao h2{font-family:"Fraunces",serif;font-size:21px;margin-bottom:6px}
+  .cartao h3{font-size:16px;margin-bottom:8px}
+  .cartao p.sub{color:var(--mudo);font-size:14.5px;line-height:1.45;margin-bottom:14px}
+  label{display:block;font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--mudo);margin:14px 0 6px}
+  input[type=text],input[type=date],input[type=time],select,textarea{
+    width:100%;font:inherit;font-size:16.5px;padding:12px 13px;border-radius:12px;border:1.5px solid var(--linha);
+    background:#fff;color:var(--tinta);outline:none;appearance:none;-webkit-appearance:none}
+  textarea{resize:vertical;min-height:96px;line-height:1.4}
   select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%237a6a62' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
-  input:focus,select:focus{border-color:var(--pinho);box-shadow:0 0 0 3px rgba(20,83,45,.15)}
+  input:focus,select:focus,textarea:focus{border-color:var(--pinho);box-shadow:0 0 0 3px rgba(20,83,45,.15)}
   input.codigo{text-transform:uppercase;letter-spacing:6px;text-align:center;font-weight:700;font-size:24px}
-  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font:inherit;font-weight:700;font-size:16.5px;
-    padding:15px 18px;border-radius:14px;border:0;cursor:pointer;margin-top:16px;transition:transform .08s, filter .15s}
+  .linha2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font:inherit;font-weight:700;font-size:16px;
+    padding:14px 16px;border-radius:14px;border:0;cursor:pointer;margin-top:14px;transition:transform .08s,filter .15s;text-decoration:none;text-align:center}
   .btn:active{transform:scale(.98)}
   .btn:disabled{opacity:.5;cursor:not-allowed}
   .btn.prim{background:var(--pinho);color:#fff}
-  .btn.prim:hover{filter:brightness(1.1)}
   .btn.verm{background:var(--vinho);color:#fff}
   .btn.ouro{background:var(--ouro);color:var(--tinta)}
   .btn.fant{background:transparent;color:var(--tinta);border:1.5px solid var(--linha)}
-  .btn.link{background:none;color:var(--creme);opacity:.8;font-weight:500;font-size:15px;margin-top:6px}
-  .divisor{display:flex;align-items:center;gap:10px;color:var(--mudo);font-size:13px;margin:18px 0 0}
+  .btn.peq{width:auto;padding:8px 12px;font-size:14px;margin-top:0;border-radius:10px}
+  .btn.link{background:none;color:var(--creme);opacity:.85;font-weight:500;font-size:15px;margin-top:6px}
+  .divisor{display:flex;align-items:center;gap:10px;color:var(--mudo);font-size:13px;margin:16px 0 0}
   .divisor::before,.divisor::after{content:"";flex:1;height:1px;background:var(--linha)}
   .lista-add{display:flex;gap:8px}
-  .lista-add input{flex:1}
-  .lista-add button{flex:0 0 52px;margin:0;padding:0;font-size:24px}
+  .lista-add>input,.lista-add>select{flex:1;min-width:0}
+  .lista-add>button{flex:0 0 52px;margin:0;padding:0;font-size:24px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .chip{display:inline-flex;align-items:center;gap:6px;background:var(--creme);border:1px solid var(--linha);padding:7px 8px 7px 12px;border-radius:999px;font-size:15px}
   .chip button{border:0;background:rgba(0,0,0,.06);width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:13px;line-height:1;color:var(--mudo)}
-  .dica{font-size:13px;color:var(--mudo);margin-top:8px}
+  .dica{font-size:13px;color:var(--mudo);margin-top:8px;line-height:1.4}
   .erro{color:var(--erro);font-size:14px;margin-top:10px;font-weight:500}
-  .codigo-grande{font-family:"Fraunces",serif;font-size:44px;letter-spacing:8px;text-align:center;color:var(--vinho);margin:6px 0 4px;font-weight:800}
-  .faixa{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .codigo-grande{font-family:"Fraunces",serif;font-size:42px;letter-spacing:8px;text-align:center;color:var(--vinho);margin:6px 0 4px;font-weight:800}
+  .faixa{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .tag{font-size:12px;font-weight:700;letter-spacing:1px;background:var(--creme);border:1px solid var(--linha);border-radius:8px;padding:5px 9px;color:var(--vinho);white-space:nowrap}
-  .progresso{height:10px;background:var(--creme);border-radius:99px;overflow:hidden;margin:14px 0 8px;border:1px solid var(--linha)}
+  .progresso{height:10px;background:var(--creme);border-radius:99px;overflow:hidden;margin:12px 0 8px;border:1px solid var(--linha)}
   .progresso i{display:block;height:100%;background:linear-gradient(90deg,var(--pinho),#2f8a52);border-radius:99px;transition:width .5s}
   .status-txt{font-size:14.5px;color:var(--mudo)}
-  .pessoas{list-style:none;margin-top:14px;display:grid;gap:6px}
+  .pessoas{list-style:none;margin-top:12px;display:grid;gap:6px}
   .pessoas li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--creme);font-size:15.5px}
   .pessoas li .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex:0 0 24px}
   .pessoas li.feito .ic{background:var(--ok);color:#fff}
   .pessoas li.falta .ic{background:#fff;border:1.5px dashed #c9b9a8}
   .pessoas li.falta{color:var(--mudo)}
+  .pessoas li small{margin-left:auto;color:var(--mudo);font-size:12.5px;text-align:right}
+  .pessoas li.voce{outline:2px solid var(--ouro)}
   .acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .acoes .btn{margin-top:0;flex-direction:column;padding:16px 10px;font-size:15px;gap:4px;line-height:1.2}
   .acoes .btn span{font-size:26px}
-  .revelar{text-align:center;padding:8px 0}
+  .revelar{text-align:center;padding:4px 0}
   .presente{width:150px;height:150px;margin:56px auto 8px;cursor:pointer;position:relative;user-select:none;-webkit-tap-highlight-color:transparent}
   .presente .caixa{position:absolute;bottom:0;left:15px;width:120px;height:92px;background:var(--vinho);border-radius:10px}
   .presente .tampa{position:absolute;top:30px;left:5px;width:140px;height:32px;background:#951a2a;border-radius:8px;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
@@ -96,10 +102,11 @@
   .presente.aberto .tampa,.presente.aberto .fitat,.presente.aberto .no{transform:translateY(-40px) rotate(-14deg)}
   .presente:not(.aberto){animation:balanca 2.2s ease-in-out infinite}
   @keyframes balanca{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
-  .nome-revelado{font-family:"Fraunces",serif;font-size:34px;color:var(--pinho);font-weight:800;opacity:0;transform:translateY(10px);transition:all .5s .25s}
+  .nome-revelado{font-family:"Fraunces",serif;font-size:34px;color:var(--pinho);font-weight:800;opacity:0;transform:translateY(10px);transition:all .5s .25s;min-height:44px}
   .nome-revelado.mostrar{opacity:1;transform:none}
   .aviso{background:#fff7e0;border:1px solid #f1dc9c;color:#6b4e0b;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.45;margin-top:12px}
   .aviso.ok{background:#e9f6ee;border-color:#b6e0c5;color:#0f4d2a}
+  .aviso.info{background:#eef2fb;border-color:#c9d6f2;color:#22335c}
   .demo{background:rgba(233,185,73,.15);color:var(--ouro);border:1px solid rgba(233,185,73,.35);font-size:13px;text-align:center;padding:8px 12px;border-radius:12px;margin-bottom:14px}
   .voltar{background:none;border:0;color:var(--creme);font:inherit;font-size:15px;cursor:pointer;opacity:.85;margin-bottom:10px;padding:4px 0}
   .rodape{text-align:center;color:var(--creme);opacity:.55;font-size:12.5px;margin-top:22px}
@@ -107,15 +114,58 @@
   .toast.on{visibility:visible;transform:translateX(-50%) translateY(0)}
   .carregando{text-align:center;color:var(--creme);opacity:.8;padding:40px 0}
   [hidden]{display:none!important}
+  /* modo */
+  .modos{display:grid;gap:10px}
+  .modo{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--linha);border-radius:14px;padding:13px;cursor:pointer;background:#fff}
+  .modo input{margin-top:4px;accent-color:var(--pinho);width:18px;height:18px}
+  .modo b{display:block;font-size:15.5px}
+  .modo span{font-size:13.5px;color:var(--mudo);line-height:1.35}
+  .modo:has(input:checked){border-color:var(--pinho);background:#f3faf5}
+  details.extra{margin-top:16px;border-top:1px solid var(--linha);padding-top:12px}
+  details.extra summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none}
+  details.extra summary::before{content:"＋ ";color:var(--pinho)}
+  details.extra[open] summary::before{content:"－ "}
+  /* evento */
+  .evento{display:grid;gap:6px;margin-top:10px;font-size:14.5px}
+  .evento div{display:flex;gap:8px;align-items:flex-start}
+  .contagem{display:flex;gap:8px;justify-content:center;margin:14px 0 2px}
+  .contagem div{background:var(--vinho);color:#fff;border-radius:12px;padding:8px 6px;min-width:62px;text-align:center}
+  .contagem b{display:block;font-family:"Fraunces",serif;font-size:26px;line-height:1}
+  .contagem small{font-size:11px;letter-spacing:.5px;text-transform:uppercase;opacity:.85}
+  .ehoje{text-align:center;font-family:"Fraunces",serif;font-size:22px;color:var(--vinho);margin-top:12px}
+  /* abas */
+  .abas{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 14px}
+  .abas button{font:inherit;font-weight:700;font-size:11.5px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.2);color:var(--creme);padding:8px 2px 7px;border-radius:14px;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1}
+  .abas button .ico{font-size:20px}
+  .abas button.ativa{background:var(--creme);color:var(--vinho);border-color:var(--creme)}
+  .abas button .bolinha{position:absolute;top:5px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--ouro);box-shadow:0 0 0 2px var(--vinho-2)}
+  /* desejos / perguntas */
+  .desejo{border:1px solid var(--linha);border-radius:14px;padding:12px 14px;margin-top:10px;background:#fff}
+  .desejo.alvo{border:2px solid var(--ouro);background:#fffaf0}
+  .desejo h4{font-size:15.5px;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+  .desejo p{white-space:pre-wrap;font-size:14.5px;line-height:1.45;color:#3d2c26}
+  .desejo p.vazio{color:var(--mudo);font-style:italic}
+  .pergunta{border:1px solid var(--linha);border-radius:14px;padding:12px 14px;margin-top:10px;background:#fff}
+  .pergunta .para{font-size:12.5px;font-weight:700;color:var(--vinho);letter-spacing:.4px;text-transform:uppercase}
+  .pergunta .txt{font-size:15.5px;margin:4px 0 6px;line-height:1.4}
+  .pergunta .resp{background:#f3faf5;border-radius:10px;padding:8px 10px;font-size:14.5px;color:#0f4d2a;line-height:1.4}
+  .pergunta .resp.esp{background:var(--creme);color:var(--mudo);font-style:italic}
+  .pergunta.minha{border-color:var(--ouro)}
+  .admin-pessoa{border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin-top:8px}
+  .admin-pessoa .acoes-adm{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .linkbox{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}
+  .linkbox b{font-size:15px}
+  .linkbox .bts{display:flex;gap:6px}
+  /* festa */
   .festa{text-align:center}
   .festa .selo{display:inline-block;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--ouro);border:1px solid rgba(233,185,73,.5);padding:6px 12px;border-radius:99px;margin-bottom:10px}
   .festa h2.titulo{font-family:"Fraunces",serif;color:var(--creme);font-size:30px;line-height:1.1;margin-bottom:18px}
-  .bilhete{background:var(--papel);border-radius:22px;padding:26px 20px 20px;box-shadow:0 22px 50px -18px rgba(0,0,0,.6);position:relative;overflow:hidden}
+  .bilhete{background:var(--papel);border-radius:22px;padding:26px 20px 20px;box-shadow:0 22px 50px -18px rgba(0,0,0,.6);position:relative;overflow:hidden;text-align:center}
   .bilhete::before{content:"";position:absolute;inset:0 0 auto;height:8px;background:repeating-linear-gradient(90deg,var(--vinho) 0 18px,var(--ouro) 18px 36px,var(--pinho) 36px 54px)}
   .bilhete small{display:block;color:var(--mudo);font-size:13px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
   .bilhete .alvo{font-family:"Fraunces",serif;font-weight:800;font-size:clamp(34px,11vw,46px);color:var(--pinho);margin:6px 0 4px;transition:filter .3s}
-  .bilhete .alvo.borrado{filter:blur(14px)}
-  .bilhete button.olho{background:none;border:0;color:var(--mudo);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+  .borrado{filter:blur(14px);user-select:none}
+  button.olho{background:none;border:0;color:var(--mudo);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
   .ajudantes{margin-top:16px}
   .ajudantes h3{font-size:15px;color:var(--creme);margin-bottom:10px;font-weight:700}
   .ajudantes .chips{justify-content:center;margin-top:0}
@@ -123,528 +173,28 @@
   .arte-prev{margin-top:20px}
   .arte-prev img{width:62%;max-width:260px;border-radius:16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);display:block;margin:0 auto}
   .arte-prev p{color:var(--creme);opacity:.8;font-size:13.5px;margin:12px 0 0}
+  .meus{display:grid;gap:8px;margin-top:6px}
+  .meus button{display:flex;justify-content:space-between;align-items:center;font:inherit;font-size:15.5px;background:var(--creme);border:1px solid var(--linha);border-radius:12px;padding:11px 13px;cursor:pointer;text-align:left}
+  .meus button small{color:var(--vinho);font-weight:700;letter-spacing:1px}
+  @media (prefers-reduced-motion: reduce){.luzes i,.presente:not(.aberto){animation:none}}
 </style>
 </head>
 <body>
 <canvas id="neve"></canvas>
+<div class="luzes" aria-hidden="true" id="luzes"></div>
+<button class="som" id="som" aria-label="Som">🔔</button>
 <main>
   <header class="topo">
     <span class="laco">🎁</span>
     <h1>Quem <em>Maria Fernanda</em> tirou?</h1>
-    <p>Esqueceu quem você tirou no amigo secreto? Calma, a gente descobre.</p>
+    <p>O amigo secreto da família, do sorteio à troca.</p>
   </header>
-  <div id="demo" class="demo" hidden>Modo demonstração: os dados ficam só neste aparelho. Configure o Firebase para usar com o grupo.</div>
+  <div id="demo" class="demo" hidden>Modo demonstração: os dados ficam só neste aparelho.</div>
   <div id="app"><div class="carregando">Carregando…</div></div>
   <p class="rodape">Feito com 🎄 para o amigo secreto · ninguém vê quem tirou quem</p>
 </main>
 <div id="toast" class="toast"></div>
-
-<script>
-(() => {
-  "use strict";
-  const DB = (window.FIREBASE_DB_URL || "").replace(/\/+$/, "");
-  const DEMO = !DB;
-  const $app = document.getElementById("app");
-  if (DEMO) document.getElementById("demo").hidden = false;
-
-  /* ---------- Armazenamento (Firebase REST ou localStorage) ---------- */
-  const store = {
-    async get(path) {
-      if (DEMO) {
-        const root = JSON.parse(localStorage.getItem("qmft-db") || "{}");
-        return path.split("/").reduce((o, k) => (o == null ? null : o[k] ?? null), root);
-      }
-      const r = await fetch(`${DB}/${path}.json`, { cache: "no-store" });
-      if (!r.ok) throw new Error("Falha ao ler (" + r.status + ")");
-      return r.json();
-    },
-    async put(path, value) {
-      if (DEMO) {
-        const root = JSON.parse(localStorage.getItem("qmft-db") || "{}");
-        const ks = path.split("/"); let o = root;
-        ks.slice(0, -1).forEach(k => { o[k] = o[k] && typeof o[k] === "object" ? o[k] : {}; o = o[k]; });
-        o[ks.at(-1)] = value;
-        localStorage.setItem("qmft-db", JSON.stringify(root));
-        return value;
-      }
-      const r = await fetch(`${DB}/${path}.json`, { method: "PUT", body: JSON.stringify(value) });
-      if (!r.ok) throw new Error(r.status === 401 ? "Sem permissão no banco (veja as regras do Firebase)" : "Falha ao salvar (" + r.status + ")");
-      return r.json();
-    }
-  };
-
-  /* ---------- Utilidades ---------- */
-  const ALFA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const novoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => ALFA[b % ALFA.length]).join("");
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
-  // Embaralha levemente o alvo para ninguém ver por acidente abrindo o banco (não é criptografia).
-  const ofusca = (codigo, idx, alvo) => btoa(`${codigo}|${idx}|${alvo}|${Math.random().toString(36).slice(2, 8)}`).split("").reverse().join("");
-  const desofusca = (s) => { try { return Number(atob(s.split("").reverse().join("")).split("|")[2]); } catch { return NaN; } };
-  let toastT;
-  const toast = msg => { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); };
-  const linkDoGrupo = c => `${location.origin}${location.pathname}#${c}`;
-
-  function lerGrupo(raw) {
-    if (!raw) return null;
-    const participantes = Array.isArray(raw.participantes) ? raw.participantes : Object.values(raw.participantes || {});
-    const tiradas = {}; // idxPessoa -> idxAlvo
-    Object.entries(raw.tiradas || {}).forEach(([k, v]) => {
-      const i = Number(k.replace("p", "")), a = desofusca(v);
-      if (Number.isInteger(i) && Number.isInteger(a)) tiradas[i] = a;
-    });
-    const revelados = {}; // idxPessoa -> timestamp
-    Object.entries(raw.revelados || {}).forEach(([k, v]) => { const i = Number(k.replace("p", "")); if (Number.isInteger(i)) revelados[i] = v; });
-    return { nome: raw.nome || "Amigo secreto", participantes, tiradas, revelados };
-  }
-
-  /* ---------- A dedução ----------
-     Pessoas que ainda não marcaram x nomes que ainda não foram tirados.
-     Enumeramos todas as combinações válidas (ninguém tira a si mesmo);
-     se numa pessoa só sobra uma opção possível, ela está descoberta. */
-  function deduzir(g) {
-    const n = g.participantes.length;
-    const marcaram = new Set(Object.keys(g.tiradas).map(Number));
-    const tirados = new Set(Object.values(g.tiradas));
-    const faltam = [...Array(n).keys()].filter(i => !marcaram.has(i));
-    const livres = [...Array(n).keys()].filter(i => !tirados.has(i));
-    const res = { faltam, possiveis: {}, inconsistente: false, grande: false };
-    if (faltam.length !== livres.length) { res.inconsistente = true; return res; }
-    if (faltam.length > 9) { res.grande = true; return res; }
-    faltam.forEach(p => res.possiveis[p] = new Set());
-    const usado = new Set(), atual = [];
-    let achou = 0;
-    (function bt(k) {
-      if (k === faltam.length) { achou++; faltam.forEach((p, j) => res.possiveis[p].add(atual[j])); return; }
-      for (const a of livres) {
-        if (usado.has(a) || a === faltam[k]) continue;
-        usado.add(a); atual.push(a); bt(k + 1); atual.pop(); usado.delete(a);
-      }
-    })(0);
-    if (!achou && faltam.length) res.inconsistente = true;
-    return res;
-  }
-
-  /* ---------- Telas ---------- */
-  let poll = null;
-  const pararPoll = () => { clearInterval(poll); poll = null; };
-
-  function telaInicio(erro = "") {
-    pararPoll();
-    $app.innerHTML = `
-      <section class="cartao">
-        <h2>Entrar no grupo</h2>
-        <p class="sub">Digite o código que o organizador mandou.</p>
-        <input id="cod" class="codigo" type="text" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters">
-        ${erro ? `<p class="erro">${esc(erro)}</p>` : ""}
-        <button id="entrar" class="btn prim">Entrar 🎄</button>
-        <div class="divisor">ou</div>
-        <button id="criar" class="btn fant">Criar um grupo novo</button>
-      </section>`;
-    const cod = document.getElementById("cod");
-    const ir = () => { const c = cod.value.trim().toUpperCase(); if (c.length === 6) location.hash = c; else toast("O código tem 6 caracteres"); };
-    document.getElementById("entrar").onclick = ir;
-    cod.onkeydown = e => e.key === "Enter" && ir();
-    document.getElementById("criar").onclick = () => telaCriar();
-  }
-
-  function telaCriar() {
-    pararPoll();
-    const nomes = [];
-    $app.innerHTML = `
-      <button class="voltar" id="voltar">← Voltar</button>
-      <section class="cartao">
-        <h2>Criar grupo</h2>
-        <p class="sub">Coloque o nome do grupo e todos os participantes do amigo secreto. Depois é só mandar o link no grupo da família.</p>
-        <label for="nome">Nome do grupo</label>
-        <input id="nome" type="text" placeholder="Amigo secreto da família 2026" maxlength="60">
-        <label for="pessoa">Participantes</label>
-        <div class="lista-add">
-          <input id="pessoa" type="text" placeholder="Nome da pessoa" enterkeyhint="done">
-          <button id="add" class="btn verm" aria-label="Adicionar">+</button>
-        </div>
-        <p class="dica">Dica: dá pra colar vários nomes separados por vírgula ou um por linha.</p>
-        <div class="chips" id="chips"></div>
-        <p class="erro" id="err" hidden></p>
-        <button id="salvar" class="btn prim" disabled>Criar grupo</button>
-      </section>`;
-    const $p = document.getElementById("pessoa"), $chips = document.getElementById("chips"), $err = document.getElementById("err"), $salvar = document.getElementById("salvar");
-    const desenha = () => {
-      $chips.innerHTML = nomes.map((n, i) => `<span class="chip">${esc(n)}<button data-i="${i}" aria-label="Remover ${esc(n)}">✕</button></span>`).join("");
-      $salvar.disabled = nomes.length < 3;
-      $salvar.textContent = nomes.length < 3 ? `Criar grupo (mínimo 3 pessoas)` : `Criar grupo com ${nomes.length} pessoas`;
-    };
-    const add = () => {
-      const partes = $p.value.split(/[,\n;]+/).map(s => s.trim().replace(/\s+/g, " ").slice(0, 40)).filter(Boolean);
-      let repetido = false;
-      partes.forEach(n => { if (nomes.some(x => norm(x) === norm(n))) repetido = true; else nomes.push(n); });
-      if (repetido) toast("Nome repetido ignorado — use sobrenome se tiver dois iguais");
-      $p.value = ""; $p.focus(); desenha();
-    };
-    document.getElementById("add").onclick = add;
-    $p.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } };
-    $p.addEventListener("paste", () => setTimeout(() => { if (/[,\n;]/.test($p.value)) add(); }));
-    $chips.onclick = e => { const b = e.target.closest("button[data-i]"); if (b) { nomes.splice(+b.dataset.i, 1); desenha(); } };
-    document.getElementById("voltar").onclick = () => telaInicio();
-    desenha();
-    $salvar.onclick = async () => {
-      $err.hidden = true; $salvar.disabled = true; $salvar.textContent = "Criando…";
-      try {
-        let codigo;
-        for (let t = 0; t < 5; t++) { codigo = novoCodigo(); if (!(await store.get(`grupos/${codigo}`))) break; }
-        await store.put(`grupos/${codigo}`, {
-          nome: document.getElementById("nome").value.trim() || "Amigo secreto",
-          participantes: nomes, criadoEm: new Date().toISOString()
-        });
-        telaCriado(codigo);
-      } catch (e) { $err.textContent = e.message; $err.hidden = false; desenha(); }
-    };
-  }
-
-  function telaCriado(codigo) {
-    const link = linkDoGrupo(codigo);
-    const msg = `🎁 Amigo secreto: marque quem você tirou pra ajudar quem esqueceu! É rapidinho, sem cadastro.\nCódigo: ${codigo}\n${link}`;
-    $app.innerHTML = `
-      <section class="cartao" style="text-align:center">
-        <h2>Grupo criado! 🎉</h2>
-        <p class="sub">Mande este código (ou o link) para todo mundo.</p>
-        <div class="codigo-grande">${codigo}</div>
-        <button id="zap" class="btn prim">Enviar no WhatsApp</button>
-        <button id="copiar" class="btn fant">Copiar link</button>
-        <button id="abrir" class="btn ouro">Abrir o grupo</button>
-      </section>`;
-    document.getElementById("zap").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
-    document.getElementById("copiar").onclick = async () => { try { await navigator.clipboard.writeText(link); toast("Link copiado!"); } catch { prompt("Copie o link:", link); } };
-    document.getElementById("abrir").onclick = () => { location.hash = codigo; };
-  }
-
-  async function telaGrupo(codigo) {
-    pararPoll();
-    $app.innerHTML = `<div class="carregando">Abrindo o grupo ${esc(codigo)}…</div>`;
-    let g;
-    try { g = lerGrupo(await store.get(`grupos/${codigo}`)); }
-    catch (e) { return telaInicio("Não consegui acessar o banco: " + e.message); }
-    if (!g) return telaInicio(`Não achei nenhum grupo com o código ${codigo}.`);
-
-    const render = () => {
-      const n = g.participantes.length, feitos = new Set([...Object.keys(g.tiradas), ...Object.keys(g.revelados)]).size;
-      const d = deduzir(g);
-      const revelados = Object.keys(g.revelados).map(Number);
-      const resolvidos = d.faltam.filter(p => d.possiveis[p] && d.possiveis[p].size === 1 && g.revelados[p] === undefined);
-      let statusMsg;
-      if (feitos === n && !Object.keys(g.revelados).length) statusMsg = `<div class="aviso ok">Todo mundo marcou! 🎄</div>`;
-      else if (d.inconsistente) statusMsg = `<div class="aviso">⚠️ As marcações não fecham — alguém deve ter marcado errado. Peça para cada um conferir.</div>`;
-      else if (resolvidos.length) statusMsg = `<div class="aviso ok">🔓 Já dá pra descobrir quem ${resolvidos.map(i => esc(g.participantes[i])).join(" e ")} tirou! Se você esqueceu, toque em <b>Esqueci quem tirei</b>.</div>`;
-      else if (!revelados.length) statusMsg = `<p class="status-txt" style="margin-top:6px">Quando só faltar quem esqueceu, o app descobre quem ela tirou.</p>`;
-      else statusMsg = "";
-      if (revelados.length) statusMsg += `
-        <div class="aviso ok">🎉 <b>Mistério resolvido!</b> ${revelados.map(i => esc(g.participantes[i])).join(" e ")} já ${revelados.length === 1 ? "descobriu" : "descobriram"} quem ${revelados.length === 1 ? "tirou" : "tiraram"}. Obrigado a todo mundo que ajudou!
-          ${revelados.map(i => `<button class="btn ouro" data-arte="${i}" style="margin-top:12px">🎨 Ver a arte de ${esc(g.participantes[i])}</button>`).join("")}
-        </div>`;
-      $app.innerHTML = `
-        <button class="voltar" id="voltar">← Outro grupo</button>
-        <section class="cartao">
-          <div class="faixa"><h2>${esc(g.nome)}</h2><span class="tag">${codigo}</span></div>
-          <div class="progresso"><i style="width:${(feitos / n) * 100}%"></i></div>
-          <p class="status-txt"><b>${feitos}</b> de <b>${n}</b> já marcaram ou descobriram</p>
-          ${statusMsg}
-        </section>
-        <div class="acoes">
-          <button class="btn prim" id="marcar"><span>✍️</span>Marcar quem eu tirei</button>
-          <button class="btn verm" id="esqueci"><span>🤔</span>Esqueci quem tirei</button>
-        </div>
-        <section class="cartao" style="margin-top:16px">
-          <h2 style="font-size:18px">Participantes</h2>
-          <ul class="pessoas">
-            ${g.participantes.map((p, i) => g.revelados[i] !== undefined
-              ? `<li class="feito"><span class="ic">🎁</span>${esc(p)} <small style="margin-left:auto">já descobriu</small></li>`
-              : g.tiradas[i] !== undefined
-                ? `<li class="feito"><span class="ic">✓</span>${esc(p)}</li>`
-                : `<li class="falta"><span class="ic"></span>${esc(p)} <small style="margin-left:auto">falta marcar</small></li>`).join("")}
-          </ul>
-          <button id="compartilhar" class="btn fant">Compartilhar o grupo</button>
-        </section>`;
-      document.getElementById("voltar").onclick = () => { location.hash = ""; };
-      document.getElementById("marcar").onclick = () => telaMarcar(codigo, g);
-      document.getElementById("esqueci").onclick = () => telaEsqueci(codigo, g);
-      document.getElementById("compartilhar").onclick = () => telaCriado(codigo);
-      $app.querySelectorAll("[data-arte]").forEach(b => b.onclick = () => telaDescobriu(codigo, g, +b.dataset.arte, null));
-    };
-    render();
-    poll = setInterval(async () => {
-      try {
-        const novo = lerGrupo(await store.get(`grupos/${codigo}`));
-        if (novo && JSON.stringify([novo.tiradas, novo.revelados]) !== JSON.stringify([g.tiradas, g.revelados])) { g = novo; render(); }
-      } catch {}
-    }, 6000);
-  }
-
-  function telaMarcar(codigo, g) {
-    pararPoll();
-    const opts = (lista, ph) => `<option value="">${ph}</option>` + lista.map(i => `<option value="${i}">${esc(g.participantes[i])}</option>`).join("");
-    const todos = [...g.participantes.keys()];
-    const d = deduzir(g);
-    // Quem já descobriu, ou cujo resultado já dá pra deduzir, não marca mais — evita que alguém use essa tela para espiar.
-    const naoMarcaram = todos.filter(i => g.tiradas[i] === undefined && g.revelados[i] === undefined && !(d.possiveis[i] && d.possiveis[i].size === 1));
-    $app.innerHTML = `
-      <button class="voltar" id="voltar">← Voltar</button>
-      <section class="cartao">
-        <h2>Marcar quem eu tirei</h2>
-        <p class="sub">Ninguém vai ver quem você tirou. Só serve para, no fim, descobrir o nome que sobrou.</p>
-        <label for="eu">Quem é você?</label>
-        <select id="eu">${opts(naoMarcaram, "Selecione seu nome")}</select>
-        <label for="alvo">Quem você tirou?</label>
-        <select id="alvo" disabled>${opts([], "Primeiro selecione seu nome")}</select>
-        <p class="erro" id="err" hidden></p>
-        <button id="ok" class="btn prim" disabled>Confirmar</button>
-        ${naoMarcaram.length < todos.length ? `<p class="dica" style="margin-top:14px">Seu nome não aparece? Ou você já marcou, ou o app já consegue descobrir — use <b>Esqueci quem tirei</b>.</p>` : ""}
-      </section>`;
-    const $eu = document.getElementById("eu"), $alvo = document.getElementById("alvo"), $ok = document.getElementById("ok"), $err = document.getElementById("err");
-    $eu.onchange = () => {
-      const eu = $eu.value === "" ? null : +$eu.value;
-      $alvo.innerHTML = opts(eu === null ? [] : todos.filter(i => i !== eu), eu === null ? "Primeiro selecione seu nome" : "Selecione quem você tirou");
-      $alvo.disabled = eu === null; $ok.disabled = true; $err.hidden = true;
-    };
-    $alvo.onchange = () => { $ok.disabled = $alvo.value === ""; $err.hidden = true; };
-    document.getElementById("voltar").onclick = () => telaGrupo(codigo);
-    $ok.onclick = async () => {
-      const eu = +$eu.value, alvo = +$alvo.value;
-      if (!confirm(`Confirmar?\n\nEu sou ${g.participantes[eu]} e tirei ${g.participantes[alvo]}.\n\nDepois de salvo não dá pra mudar.`)) return;
-      $ok.disabled = true; $ok.textContent = "Salvando…";
-      try {
-        const atual = lerGrupo(await store.get(`grupos/${codigo}`));
-        if (atual.tiradas[eu] !== undefined || atual.revelados[eu] !== undefined) throw new Error("Esse nome já foi usado. Se foi engano, fale com o organizador.");
-        // De propósito NÃO avisamos se o nome escolhido já foi tirado por outra pessoa:
-        // esse aviso deixava testar nome por nome até achar o que sobrou. Se houver erro, o grupo mostra que "as marcações não fecham".
-        await store.put(`grupos/${codigo}/tiradas/p${eu}`, ofusca(codigo, eu, alvo));
-        $app.innerHTML = `<section class="cartao" style="text-align:center"><h2>Prontinho, ${esc(g.participantes[eu])}! ✅</h2><p class="sub" style="margin-top:8px">Obrigado por ajudar. Feliz Natal! 🎄</p><button id="ok2" class="btn prim">Ver o grupo</button></section>`;
-        document.getElementById("ok2").onclick = () => telaGrupo(codigo);
-      } catch (e) { $err.textContent = e.message; $err.hidden = false; $ok.disabled = false; $ok.textContent = "Confirmar"; }
-    };
-  }
-
-  async function telaEsqueci(codigo, g) {
-    pararPoll();
-    try { g = lerGrupo(await store.get(`grupos/${codigo}`)) || g; } catch {}
-    const d = deduzir(g);
-    $app.innerHTML = `
-      <button class="voltar" id="voltar">← Voltar</button>
-      <section class="cartao">
-        <h2>Esqueci quem tirei 🙈</h2>
-        <p class="sub">Selecione seu nome. Se todo mundo (ou quase todo mundo) já marcou, eu descubro pra você.</p>
-        <label for="eu">Quem é você?</label>
-        <select id="eu"><option value="">Selecione seu nome</option>${[...new Set([...d.faltam, ...Object.keys(g.revelados).map(Number)])].sort((a, b) => a - b).map(i => `<option value="${i}">${esc(g.participantes[i])}</option>`).join("")}</select>
-        <div id="res"></div>
-      </section>`;
-    document.getElementById("voltar").onclick = () => telaGrupo(codigo);
-    const $res = document.getElementById("res");
-    document.getElementById("eu").onchange = e => {
-      if (e.target.value === "") { $res.innerHTML = ""; return; }
-      const eu = +e.target.value;
-      if (g.revelados[eu] !== undefined) {
-        const quando = new Date(g.revelados[eu]).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-        $res.innerHTML = `<div class="aviso">🔒 O amigo secreto de ${esc(g.participantes[eu])} já foi revelado (${quando}).<br><br>Por segurança, só dá pra ver uma vez — assim ninguém mais consegue espiar.</div>`;
-        return;
-      }
-      const outrosFaltam = d.faltam.filter(i => i !== eu).map(i => g.participantes[i]);
-      if (d.inconsistente) { $res.innerHTML = `<div class="aviso">⚠️ As marcações do grupo não fecham — alguém marcou errado. Peça para conferirem.</div>`; return; }
-      const poss = d.possiveis[eu];
-      if (d.grande || !poss || poss.size !== 1) {
-        $res.innerHTML = `<div class="aviso">Ainda não dá pra saber. Faltam marcar: <b>${outrosFaltam.map(esc).join(", ")}</b>.<br><br>Peça pra essas pessoas entrarem e marcarem — depois volte aqui.</div>`;
-        return;
-      }
-      const alvo = [...poss][0];
-      $res.innerHTML = `
-        <div class="revelar">
-          <p class="sub" style="margin:18px 0 0">Descobrimos! Toque no presente 👇</p>
-          <div class="aviso" style="text-align:left">⚠️ <b>Só dá pra abrir uma vez.</b> Depois de aberto, ninguém (nem você) consegue ver de novo neste app. Abra quando estiver sozinho.</div>
-          <div class="presente" id="pres" role="button" aria-label="Abrir presente">
-            <div class="caixa"></div><div class="fitav"></div><div class="tampa"></div><div class="fitat"></div><div class="no">🎀</div>
-          </div>
-          <p class="sub" style="margin:0">Você tirou…</p>
-          <div class="nome-revelado" id="nomeRev"></div>
-          <p class="dica" style="margin-top:14px">Não esqueça de novo, hein? 😄</p>
-        </div>`;
-      let abrindo = false;
-      document.getElementById("pres").onclick = async function () {
-        if (abrindo || this.classList.contains("aberto")) return;
-        if (!confirm(`Você é mesmo ${g.participantes[eu]}?\n\nSó dá pra ver UMA vez. Depois disso fica bloqueado.`)) return;
-        abrindo = true;
-        try {
-          // Trava: registra a revelação ANTES de mostrar. O banco recusa se já existir.
-          const atual = lerGrupo(await store.get(`grupos/${codigo}`));
-          if (atual.revelados[eu] !== undefined) throw new Error("ja");
-          await store.put(`grupos/${codigo}/revelados/p${eu}`, Date.now());
-          try { await store.put(`grupos/${codigo}/tiradas/p${eu}`, ofusca(codigo, eu, alvo)); } catch {}
-        } catch (err) {
-          $res.innerHTML = `<div class="aviso">🔒 ${err.message === "ja" || /permiss/i.test(err.message) ? "Esse amigo secreto já foi revelado. Por segurança, só dá pra ver uma vez." : "Não consegui registrar agora (" + esc(err.message) + "). Tente de novo."}</div>`;
-          return;
-        }
-        document.getElementById("nomeRev").textContent = g.participantes[alvo];
-        this.classList.add("aberto"); document.getElementById("nomeRev").classList.add("mostrar"); confete();
-        setTimeout(() => telaDescobriu(codigo, g, eu, alvo), 1800);
-      };
-    };
-  }
-
-  /* ---------- Tela especial: mistério resolvido ---------- */
-  function telaDescobriu(codigo, g, eu, alvo) {
-    pararPoll();
-    const nome = g.participantes[eu];
-    const ajudantes = Object.keys(g.tiradas).map(Number).filter(i => i !== eu).map(i => g.participantes[i]);
-    $app.innerHTML = `
-      <section class="festa">
-        <span class="selo">✦ MISTÉRIO RESOLVIDO ✦</span>
-        <h2 class="titulo">Todo mundo ajudou<br>${esc(nome)} a descobrir!</h2>
-        ${alvo === null ? "" : `<div class="bilhete">
-          <small>${esc(nome)}, você tirou</small>
-          <div class="alvo" id="alvo">${alvo === null ? "" : esc(g.participantes[alvo])}</div>
-          <button class="olho" id="olho">Esconder o nome</button>
-          <p class="dica" style="margin-top:10px">Guarde bem: o nome não aparece de novo. 🤫</p>
-        </div>`}
-        <div class="ajudantes">
-          <h3>💛 Quem ajudou</h3>
-          <div class="chips">${ajudantes.map(n => `<span class="chip">${esc(n)}</span>`).join("") || `<span class="chip">o grupo todo</span>`}</div>
-        </div>
-        <div class="arte-prev">
-          <img id="arteImg" alt="Arte para compartilhar: todo mundo ajudou ${esc(nome)} a descobrir quem tirou">
-          <p>A arte não mostra quem você tirou — pode postar sem medo.</p>
-        </div>
-        <button id="compart" class="btn ouro">📲 Compartilhar a arte</button>
-        <button id="baixar" class="btn fant" style="color:var(--creme);border-color:rgba(255,255,255,.3)">⬇️ Baixar imagem</button>
-        <button id="volta" class="btn link">Voltar ao grupo</button>
-      </section>`;
-    setTimeout(confete, 200); setTimeout(confete, 900);
-    window.scrollTo(0, 0);
-    const $alvo = document.getElementById("alvo"), $olho = document.getElementById("olho");
-    if ($olho) $olho.onclick = () => { const b = $alvo.classList.toggle("borrado"); $olho.textContent = b ? "Mostrar o nome" : "Esconder o nome"; };
-    document.getElementById("volta").onclick = () => telaGrupo(codigo);
-
-    let blob = null;
-    const arquivo = `descobri-${norm(nome).replace(/[^a-z0-9]+/g, "-")}.png`;
-    gerarArte({ nome, grupo: g.nome, ajudantes }).then(b => {
-      blob = b; document.getElementById("arteImg").src = URL.createObjectURL(b);
-    });
-    const texto = `🎁 Mistério resolvido! Todo mundo ajudou ${nome} a descobrir quem tirou no amigo secreto. Obrigado, ${g.nome}! 🎄`;
-    document.getElementById("compart").onclick = async () => {
-      if (!blob) return toast("Gerando a arte…");
-      const file = new File([blob], arquivo, { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: texto }); } catch {}
-      } else {
-        baixar(); window.open("https://wa.me/?text=" + encodeURIComponent(texto + "\n" + linkDoGrupo(codigo)), "_blank");
-        toast("Imagem baixada — anexe no WhatsApp");
-      }
-    };
-    const baixar = () => { if (!blob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = arquivo; a.click(); };
-    document.getElementById("baixar").onclick = baixar;
-  }
-
-  /* ---------- Arte 1080x1920 (status/stories) ---------- */
-  async function gerarArte({ nome, grupo, ajudantes }) {
-    try { await Promise.all([document.fonts.load('800 120px Fraunces'), document.fonts.load('700 40px "DM Sans"'), document.fonts.load('400 40px "DM Sans"')]); } catch {}
-    const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const x = c.getContext("2d");
-    const serif = "Fraunces, Georgia, serif", sans = '"DM Sans", system-ui, sans-serif';
-    // fundo
-    let gr = x.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#9b1b2c"); gr.addColorStop(.55, "#5c0d18"); gr.addColorStop(1, "#0f3d22");
-    x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    let rg = x.createRadialGradient(W / 2, 720, 50, W / 2, 720, 620); rg.addColorStop(0, "rgba(233,185,73,.35)"); rg.addColorStop(1, "rgba(233,185,73,0)");
-    x.fillStyle = rg; x.fillRect(0, 0, W, H);
-    // neve
-    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-    for (let i = 0; i < 140; i++) { x.globalAlpha = .25 + rnd() * .6; x.fillStyle = "#fff"; x.beginPath(); x.arc(rnd() * W, rnd() * H, 2 + rnd() * 5, 0, 7); x.fill(); }
-    x.globalAlpha = 1;
-    // faixa listrada
-    for (let i = 0; i < W; i += 60) { x.fillStyle = ["#e9b949", "#7a1220", "#14532d"][(i / 60) % 3]; x.fillRect(i, 0, 60, 18); x.fillRect(i, H - 18, 60, 18); }
-    x.textAlign = "center"; x.textBaseline = "alphabetic";
-    // selo
-    x.font = `700 34px ${sans}`; x.fillStyle = "#e9b949";
-    x.fillText("✦  MISTÉRIO RESOLVIDO  ✦", W / 2, 170);
-    x.strokeStyle = "rgba(233,185,73,.55)"; x.lineWidth = 3; rr(x, W / 2 - 300, 120, 600, 74, 37); x.stroke();
-    // presente aberto
-    presente(x, W / 2, 640);
-    // texto principal
-    x.fillStyle = "#fbf5ea"; x.font = `800 84px ${serif}`;
-    x.fillText("Todo mundo ajudou", W / 2, 1020);
-    let tam = 150; x.font = `800 ${tam}px ${serif}`;
-    while (x.measureText(nome).width > W - 140 && tam > 70) { tam -= 6; x.font = `800 ${tam}px ${serif}`; }
-    x.shadowColor = "rgba(0,0,0,.35)"; x.shadowBlur = 24; x.shadowOffsetY = 8;
-    x.fillStyle = "#e9b949"; x.fillText(nome, W / 2, 1020 + tam + 20);
-    x.shadowColor = "transparent";
-    x.fillStyle = "#fbf5ea"; x.font = `800 84px ${serif}`;
-    const yDesc = 1020 + tam + 20 + 115;
-    x.fillText("a descobrir quem tirou!", W / 2, yDesc);
-    // ajudantes
-    let y = yDesc + 110;
-    x.font = `700 36px ${sans}`; x.fillStyle = "rgba(251,245,234,.75)";
-    x.fillText("💛  OBRIGADO A", W / 2, y); y += 70;
-    const lista = ajudantes.length ? ajudantes : ["todo o grupo"];
-    x.font = `500 42px ${sans}`;
-    const linhas = []; let atual = "";
-    for (const n of lista) { const t = atual ? atual + "  ·  " + n : n; if (x.measureText(t).width > W - 160 && atual) { linhas.push(atual); atual = n; } else atual = t; }
-    if (atual) linhas.push(atual);
-    const max = 4; const mostrar = linhas.slice(0, max); if (linhas.length > max) mostrar[max - 1] += "  ·  e mais!";
-    x.fillStyle = "#fbf5ea"; mostrar.forEach(l => { x.fillText(l, W / 2, y); y += 62; });
-    // rodapé
-    x.fillStyle = "rgba(251,245,234,.92)"; x.font = `700 40px ${sans}`;
-    x.fillText("🤫 O segredo continua guardado", W / 2, H - 250);
-    x.font = `600 46px ${serif}`; x.fillStyle = "#e9b949";
-    const g = grupo.length > 38 ? grupo.slice(0, 36) + "…" : grupo;
-    x.fillText("🎄 " + g, W / 2, H - 170);
-    x.font = `400 30px ${sans}`; x.fillStyle = "rgba(251,245,234,.6)";
-    x.fillText("Quem Maria Fernanda tirou? · " + location.host + location.pathname.replace(/index\.html$/, ""), W / 2, H - 95);
-    return new Promise(r => c.toBlob(r, "image/png"));
-  }
-  function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
-  function presente(x, cx, cy) {
-    // brilho
-    x.save(); x.translate(cx, cy - 60);
-    for (let i = 0; i < 16; i++) { x.rotate(Math.PI / 8); x.fillStyle = i % 2 ? "rgba(233,185,73,.18)" : "rgba(255,255,255,.08)"; x.beginPath(); x.moveTo(0, 0); x.lineTo(-40, -420); x.lineTo(40, -420); x.closePath(); x.fill(); }
-    x.restore();
-    // caixa
-    x.fillStyle = "#7a1220"; rr(x, cx - 220, cy, 440, 300, 26); x.fill();
-    x.fillStyle = "rgba(0,0,0,.15)"; rr(x, cx - 220, cy, 440, 40, 0); x.fill();
-    x.fillStyle = "#e9b949"; x.fillRect(cx - 32, cy, 64, 300);
-    // tampa voando
-    x.save(); x.translate(cx - 30, cy - 190); x.rotate(-0.28);
-    x.fillStyle = "#951a2a"; rr(x, -250, 0, 500, 100, 22); x.fill();
-    x.fillStyle = "#e9b949"; x.fillRect(-32, 0, 64, 100);
-    x.font = "150px serif"; x.textAlign = "center"; x.fillText("🎀", 0, 20);
-    x.restore();
-    // estrelinhas saindo
-    x.font = "70px serif"; x.textAlign = "center";
-    [["✨", cx - 150, cy - 40], ["⭐", cx + 170, cy - 110], ["✨", cx + 60, cy - 10]].forEach(([e, a, b]) => x.fillText(e, a, b));
-  }
-
-  /* ---------- Roteamento por #CODIGO ---------- */
-  function rota() {
-    const c = location.hash.replace("#", "").trim().toUpperCase();
-    if (/^[A-Z0-9]{6}$/.test(c)) telaGrupo(c); else telaInicio();
-  }
-  window.addEventListener("hashchange", rota);
-  rota();
-
-  /* ---------- Neve e confete ---------- */
-  const cv = document.getElementById("neve"), cx = cv.getContext("2d");
-  let W, H, flocos = [], conf = [];
-  const tam = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px"; };
-  tam(); addEventListener("resize", tam);
-  const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  for (let i = 0; i < (reduz ? 0 : 60); i++) flocos.push({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 2 + 1) * devicePixelRatio, v: Math.random() * .6 + .3, o: Math.random() * Math.PI * 2 });
-  function confete() {
-    const cores = ["#e9b949", "#7a1220", "#14532d", "#ffffff", "#c2410c"];
-    for (let i = 0; i < 120; i++) conf.push({ x: W / 2, y: H / 2, vx: (Math.random() - .5) * 18 * devicePixelRatio, vy: (Math.random() * -14 - 4) * devicePixelRatio, c: cores[i % cores.length], s: (Math.random() * 6 + 4) * devicePixelRatio, rot: Math.random() * 6, vida: 120 });
-  }
-  (function loop() {
-    cx.clearRect(0, 0, W, H);
-    cx.fillStyle = "rgba(255,255,255,.75)";
-    flocos.forEach(f => { f.y += f.v * devicePixelRatio; f.o += .01; f.x += Math.sin(f.o) * .4; if (f.y > H) { f.y = -5; f.x = Math.random() * W; } cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill(); });
-    conf = conf.filter(p => p.vida-- > 0);
-    conf.forEach(p => { p.vy += .45 * devicePixelRatio; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.rot += .2; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore(); });
-    requestAnimationFrame(loop);
-  })();
-})();
-</script>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

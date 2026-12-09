@@ -3,21 +3,145 @@
     ".read": false,
     ".write": false,
     "grupos": {
-      "$codigo": {
+      "$c": {
         ".read": true,
-        ".write": "!data.exists() && $codigo.matches(/^[A-Z0-9]{6}$/)",
+        ".write": "auth != null && !data.exists() && $c.matches(/^[A-Z0-9]{6}$/) && newData.child('dono').val() === auth.uid && newData.child('v').val() === 2",
         ".validate": "newData.hasChildren(['nome', 'participantes'])",
-        "revelados": {
-          "$pessoa": {
-            ".write": "!data.exists()",
-            ".validate": "newData.isNumber() && $pessoa.matches(/^p[0-9]+$/)"
+        "v": {
+          ".validate": "newData.val() === 2"
+        },
+        "dono": {
+          ".validate": "newData.isString()"
+        },
+        "criadoEm": {
+          ".validate": "newData.isString() || newData.isNumber()"
+        },
+        "modo": {
+          ".validate": "newData.val() === 'papel' || newData.val() === 'app'"
+        },
+        "nome": {
+          ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+        },
+        "participantes": {
+          "$i": {
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+          }
+        },
+        "evento": {
+          ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+          "$campo": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          }
+        },
+        "sorteado": {
+          ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+          ".validate": "newData.isNumber()"
+        },
+        "membros": {
+          "$p": {
+            ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('grupos/'+$c+'/modo').val() === 'papel' && !root.child('grupos/'+$c+'/quem/'+auth.uid).exists() && newData.parent().parent().child('quem/'+auth.uid).val() === $p) || (auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.isString() && $p.matches(/^p[0-9]+$/)"
+          }
+        },
+        "quem": {
+          "$uid": {
+            ".write": "(auth != null && $uid === auth.uid && !data.exists() && newData.parent().parent().child('membros/'+newData.val()).val() === auth.uid) || (auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.isString() && newData.val().matches(/^p[0-9]+$/)"
           }
         },
         "tiradas": {
-          "$pessoa": {
-            ".write": "!data.exists()",
-            ".validate": "newData.isString() && newData.val().length < 120 && $pessoa.matches(/^p[0-9]+$/)"
+          "$p": {
+            ".write": "(!data.exists() && (!root.child('grupos/'+$c+'/v').exists() || (auth != null && (root.child('grupos/'+$c+'/membros/'+$p).val() === auth.uid || (root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).exists() && root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).val() === root.child('segredos/'+$c+'/convites/'+$p).val()))))) || (auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.isString() && newData.val().length < 120 && $p.matches(/^p[0-9]+$/)"
           }
+        },
+        "revelados": {
+          "$p": {
+            ".write": "(!data.exists() && (!root.child('grupos/'+$c+'/v').exists() || (auth != null && (root.child('grupos/'+$c+'/membros/'+$p).val() === auth.uid || (root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).exists() && root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).val() === root.child('segredos/'+$c+'/convites/'+$p).val()))))) || (auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.isNumber() && $p.matches(/^p[0-9]+$/)"
+          }
+        },
+        "abriram": {
+          "$p": {
+            ".write": "(auth != null && (root.child('grupos/'+$c+'/membros/'+$p).val() === auth.uid || (root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).exists() && root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).val() === root.child('segredos/'+$c+'/convites/'+$p).val()))) || (auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.isNumber() && $p.matches(/^p[0-9]+$/)"
+          }
+        },
+        "desejos": {
+          "$p": {
+            ".write": "(auth != null && (root.child('grupos/'+$c+'/membros/'+$p).val() === auth.uid || (root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).exists() && root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).val() === root.child('segredos/'+$c+'/convites/'+$p).val()))) || (auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.isString() && newData.val().length <= 1000 && $p.matches(/^p[0-9]+$/)"
+          }
+        },
+        "perguntas": {
+          "$q": {
+            ".write": "(auth != null && !data.exists() && !newData.child('resposta').exists()) || (auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".validate": "newData.hasChildren(['para', 'texto', 'em'])",
+            "para": {
+              ".validate": "newData.isString() && newData.val().matches(/^p[0-9]+$/)"
+            },
+            "texto": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 280"
+            },
+            "em": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+            },
+            "resposta": {
+              ".write": "(auth != null && (root.child('grupos/'+$c+'/membros/'+data.parent().child('para').val()).val() === auth.uid || (root.child('chaves/'+$c+'/'+data.parent().child('para').val()+'/'+auth.uid).exists() && root.child('chaves/'+$c+'/'+data.parent().child('para').val()+'/'+auth.uid).val() === root.child('segredos/'+$c+'/convites/'+data.parent().child('para').val()).val())))",
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 280"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    },
+    "segredos": {
+      "$c": {
+        "admin": {
+          ".write": "auth != null && !data.exists() && root.child('grupos/'+$c+'/dono').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length >= 16"
+        },
+        "convites": {
+          ".read": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+          ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+          "$p": {
+            ".validate": "newData.isString() && newData.val().length >= 16 && $p.matches(/^p[0-9]+$/)"
+          }
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    },
+    "admins": {
+      "$c": {
+        "$uid": {
+          ".write": "auth != null && $uid === auth.uid && newData.val() === root.child('segredos/'+$c+'/admin').val()"
+        }
+      }
+    },
+    "chaves": {
+      "$c": {
+        "$p": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && newData.val() === root.child('segredos/'+$c+'/convites/'+$p).val()"
+          }
+        }
+      }
+    },
+    "resultados": {
+      "$c": {
+        ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+        "$p": {
+          ".read": "(auth != null && (root.child('grupos/'+$c+'/membros/'+$p).val() === auth.uid || (root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).exists() && root.child('chaves/'+$c+'/'+$p+'/'+auth.uid).val() === root.child('segredos/'+$c+'/convites/'+$p).val())))",
+          ".validate": "newData.isNumber() && $p.matches(/^p[0-9]+$/)"
         }
       }
     }

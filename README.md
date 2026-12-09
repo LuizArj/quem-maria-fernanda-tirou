@@ -1,31 +1,31 @@
-# 🎁 Quem Maria Fernanda Tirou?
+# 🎁 Quem Maria Fernanda Tirou? — v2
 
-App de Natal para amigo secreto: cada participante marca quem tirou e, quando só falta quem esqueceu, o app deduz quem essa pessoa tirou.
+App de amigo secreto de Natal, 100% gratuito (GitHub Pages + Firebase Spark).
 
-- Sem login: o organizador cria o grupo com os participantes e recebe um **código de 6 letras** (e um link `…/#CODIGO`).
-- Cada pessoa entra, **seleciona** quem é e quem tirou (não digita nada).
-- Ninguém vê quem tirou quem; a tela mostra só quem já marcou.
-- A dedução considera que ninguém tira a si mesmo, então às vezes descobre mesmo faltando 2 ou 3 pessoas.
-- Uma pessoa não pode marcar duas vezes, e um mesmo nome não pode ser tirado duas vezes (aviso de "alguém marcou errado").
+## O que tem
+- **Dois modos de grupo**
+  - 🎲 **Sortear pelo app** — sorteio com restrições (casais não se tiram), cada pessoa recebe um **link pessoal secreto**. Quem esquecer, abre o link de novo.
+  - 📜 **Já sorteamos no papel** — cada um escolhe quem é (o nome fica preso ao aparelho) e marca quem tirou; quando só falta quem esqueceu, o app deduz. Revelação só uma vez + tela de "mistério resolvido" com arte para compartilhar.
+- **Lista de desejos** de cada participante (no modo app, a de quem você tirou aparece primeiro).
+- **Perguntas anônimas** com mural e respostas.
+- **Evento**: data, hora, local, valor, observações e contagem regressiva.
+- **Painel do organizador** (link secreto de organizador): editar evento, reenviar links, refazer sorteio, liberar nome, apagar marcação, permitir ver de novo, apagar perguntas.
+- **Tempo real** (Firebase SDK) e **PWA** (instala na tela inicial; service worker "rede primeiro" para nunca ficar preso em versão velha).
+- Pisca-pisca, neve, confete e sininhos (com botão para desligar).
 
-## Configurar o banco (Firebase, grátis, ~3 min)
+## Segurança (resumo)
+- Login **anônimo invisível** do Firebase: cada aparelho tem um ID.
+- Modo papel: **um aparelho = um nome**; só o dono do nome marca/descobre/escreve desejos/responde.
+- Modo app: resultados em `resultados/` só podem ser lidos por quem tem a chave do link pessoal (validada pelas regras). Tokens ficam em `segredos/`, ilegíveis para todos (exceto convites, para o organizador).
+- O app não diz mais se um nome "já foi tirado" (isso permitia testar até achar a resposta).
+- Limites conhecidos: no modo papel, a dedução roda no aparelho, então alguém com conhecimento técnico poderia calculá-la pelo console; no modo app, o sorteio é gerado no aparelho do organizador.
 
-1. Acesse https://console.firebase.google.com → **Adicionar projeto** (pode desativar o Analytics).
-2. Menu **Build → Realtime Database → Criar banco de dados** → escolha a região → **Iniciar no modo bloqueado**.
-3. Aba **Regras**: cole o conteúdo de `database.rules.json` e clique em **Publicar**.
-4. Copie a URL do banco (ex.: `https://seu-projeto-default-rtdb.firebaseio.com`).
-5. No `index.html`, preencha `window.FIREBASE_DB_URL = "…"` com essa URL.
+## Configuração do Firebase
+1. **Authentication → Método de login → Anônimo → Ativar**.
+2. **Adicionar app Web** e colar o `firebaseConfig` em `config.js` (campo `firebase`).
+3. **Realtime Database → Regras**: colar `database.rules.json` e **Publicar**.
 
-Sem a URL, o app roda em **modo demonstração** (dados só no aparelho).
+Sem `firebase` em `config.js`, o app roda em **modo demonstração** (localStorage + simulador das regras em `demo.js`).
 
-## Publicar no GitHub Pages
-
-Settings → Pages → Source: **Deploy from a branch** → `main` / `(root)` → Save.
-O app fica em `https://<usuario>.github.io/quem-maria-fernanda-tirou/`.
-
-## Regras de segurança
-
-- Ninguém consegue listar todos os grupos, só abrir um pelo código.
-- Um grupo não pode ser sobrescrito depois de criado.
-- A marcação de cada pessoa não pode ser alterada depois de feita (se alguém errar, apague o item `tiradas/pN` pelo console do Firebase).
-- O alvo fica embaralhado no banco para ninguém ver por acidente. Não é criptografia: é um app de família.
+## Arquivos
+`index.html` (layout/estilo) · `app.js` (app) · `config.js` · `demo.js` (modo demo + simulador de regras) · `database.rules.json` · `vendor/firebase.js` (SDK 13 empacotado) · `sw.js` · `manifest.webmanifest` · `icons/`
