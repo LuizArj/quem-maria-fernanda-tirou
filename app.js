@@ -3,6 +3,7 @@
 const CFG = window.QMFT_CONFIG || {};
 const $app = document.getElementById("app");
 let db;
+import * as Jogos from "./jogos.js";
 
 /* =========================== Banco =========================== */
 async function iniciarBanco() {
@@ -73,7 +74,7 @@ function lerGrupo(codigo, raw) {
     codigo, legado: !raw.v, v: raw.v || 1, nome: raw.nome || "Amigo secreto", modo: raw.modo || "papel",
     participantes, evento: raw.evento || {}, dono: raw.dono, sorteado: raw.sorteado,
     membros: objIdx(raw.membros), tiradas, revelados: objIdx(raw.revelados), abriram: objIdx(raw.abriram),
-    desejos: objIdx(raw.desejos), perguntas
+    desejos: objIdx(raw.desejos), perguntas, quem: raw.quem || {}
   };
 }
 
@@ -114,7 +115,7 @@ function sortear(n, proibidos) { // proibidos: Set de "i>j"
 
 /* =========================== Estado de sessão =========================== */
 let estado = null; // { codigo, g, eu, admin, aba, alvo, desliga }
-function sairDoGrupo() { if (estado?.desliga) estado.desliga(); clearInterval(estado?.relogio); estado = null; }
+function sairDoGrupo() { if (estado?.desliga) estado.desliga(); if (estado?.jogosDesliga) estado.jogosDesliga(); clearInterval(estado?.relogio); clearInterval(estado?.jgTimer); estado = null; }
 
 /* =========================== Telas: início e criação =========================== */
 function telaInicio(erro = "") {
@@ -320,7 +321,7 @@ async function telaGrupo(codigo, abaInicial = "inicio") {
   me.desliga = db.ouvir(`grupos/${codigo}`, v => {
     if (estado !== me || !v) return;
     me.g = lerGrupo(codigo, v);
-    descobrirEu(me).then(() => renderSeguro(me));
+    descobrirEu(me).then(() => { if (me.aba === "jogos") Jogos.atualizarJogos(me); else renderSeguro(me); });
   }, () => {});
   me.relogio = setInterval(() => { const el = document.getElementById("contagem"); if (el && estado === me) el.outerHTML = htmlContagem(me.g.evento); }, 30000);
   render(me);
@@ -342,6 +343,7 @@ async function descobrirEu(me) {
       if (a == null) { await db.set(`chaves/${g.codigo}/p${i}/${db.uid()}`, l.token); a = await db.get(`resultados/${g.codigo}/p${i}`); }
       if (a == null) throw new Error("sem resultado");
       me.eu = i; me.alvo = a;
+      if (g.quem[db.uid()] !== "p" + i) db.set(`grupos/${g.codigo}/quem/${db.uid()}`, "p" + i).catch(() => {});
     } catch {
       // token antigo (sorteio refeito) ou aparelho sem chave
       try { await db.set(`chaves/${g.codigo}/p${i}/${db.uid()}`, l.token); me.alvo = await db.get(`resultados/${g.codigo}/p${i}`); me.eu = i; }
@@ -383,8 +385,10 @@ function render(me) {
   const g = me.g;
   const minhasPerg = me.eu != null ? g.perguntas.filter(q => q.para === me.eu && !q.resposta).length : 0;
   const abas = [["inicio", "🎁", "Início"], ["desejos", "📝", "Desejos"], ["perguntas", "💬", "Perguntas", minhasPerg], ["grupo", "👥", "Grupo"]];
+  abas.splice(3, 0, ["jogos", "🎮", "Jogos"]);
   if (me.admin) abas.push(["organizar", "⚙️", "Organizar"]);
-  if (g.legado) abas.splice(1, 2);
+  if (g.legado) abas.splice(1, 3);
+  if (me.aba !== "jogos" && me.jogosDesliga) { me.jogosDesliga(); me.jogosDesliga = null; clearInterval(me.jgTimer); me.hostChave = null; }
   if (!abas.some(a => a[0] === me.aba)) me.aba = "inicio";
   const scroll = scrollY;
   $app.innerHTML = `
@@ -400,7 +404,7 @@ function render(me) {
   document.getElementById("voltar").onclick = () => { location.hash = ""; };
   $app.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => { me.aba = b.dataset.aba; render(me); });
   const c = document.getElementById("conteudo");
-  ({ inicio: abaInicio, desejos: abaDesejos, perguntas: abaPerguntas, grupo: abaGrupo, organizar: abaOrganizar })[me.aba](me, c);
+  ({ inicio: abaInicio, desejos: abaDesejos, perguntas: abaPerguntas, grupo: abaGrupo, organizar: abaOrganizar, jogos: Jogos.abaJogos })[me.aba](me, c);
   if (Math.abs(scrollY - scroll) > 2) scrollTo(0, scroll);
 }
 
@@ -571,13 +575,27 @@ function abaInicioLegado(me, c) {
     <p class="status-txt"><b>${feitos}</b> de <b>${n}</b> já marcaram ou descobriram</p>
     ${revelados.length ? `<div class="aviso ok">🎉 <b>Mistério resolvido!</b> ${revelados.map(i => esc(g.participantes[i])).join(" e ")} já descobriu. Obrigado a todo mundo!
       ${revelados.map(i => `<button class="btn ouro" data-arte="${i}">🎨 Ver a arte de ${esc(g.participantes[i])}</button>`).join("")}</div>` : ""}
-    <div class="aviso info">Este grupo foi criado na versão antiga do app. Grupos novos têm sorteio pelo app, lista de desejos e perguntas anônimas.</div>
+    <div class="aviso info">Este grupo foi criado na versão antiga do app.<br><br><b>Organizador:</b> atualize para ganhar lista de desejos, perguntas anônimas, data do evento, painel de organizador e os <b>jogos na TV</b>. Tudo o que já foi marcado continua valendo.
+      <button class="btn prim" id="migrar">⬆️ Atualizar este grupo (sou o organizador)</button></div>
     </section>
     <section class="cartao"><h2 style="font-size:18px">Participantes</h2><ul class="pessoas">
     ${g.participantes.map((p, i) => g.revelados[i] !== undefined ? `<li class="feito"><span class="ic">🎁</span>${esc(p)}<small>já descobriu</small></li>`
       : g.tiradas[i] !== undefined ? `<li class="feito"><span class="ic">✓</span>${esc(p)}</li>` : `<li class="falta"><span class="ic"></span>${esc(p)}<small>${dedutivel(d, i) ? "já dá pra descobrir" : "falta marcar"}</small></li>`).join("")}
     </ul></section>`;
   c.querySelectorAll("[data-arte]").forEach(b => b.onclick = () => telaDescobriu(g, +b.dataset.arte, null));
+  document.getElementById("migrar").onclick = async () => {
+    if (!confirm("Atualizar o grupo para a versão nova?\n\nQuem atualiza vira o ORGANIZADOR (só uma pessoa pode fazer isso). Depois, cada participante toca no próprio nome para entrar.")) return;
+    try {
+      const uid = db.uid();
+      await db.update(`grupos/${g.codigo}`, { v: 2, dono: uid, modo: "papel" });
+      const adm = novoToken();
+      await db.set(`segredos/${g.codigo}/admin`, adm);
+      await db.set(`admins/${g.codigo}/${uid}`, adm);
+      local.set(`adm:${g.codigo}`, adm);
+      toast("Grupo atualizado! Você é o organizador 🎉");
+      telaGrupo(g.codigo, "organizar");
+    } catch (e) { toast("Não deu: alguém já atualizou este grupo, ou as regras novas não foram publicadas."); }
+  };
 }
 
 /* ---------- Perguntas rápidas no início ---------- */
@@ -874,6 +892,8 @@ function rota() {
   if (!/^[A-Z0-9]{6}$/.test(c)) return telaInicio();
   if (partes[1] === "eu" && /^p\d+$/.test(partes[2] || "") && partes[3]) return abrirLinkPessoal(c, partes[2], partes[3]);
   if (partes[1] === "adm" && partes[2]) return abrirLinkAdmin(c, partes[2]);
+  if (partes[1] === "tv") { sairDoGrupo(); return Jogos.telaTV(c, $app); }
+  document.body.classList.remove("modo-tv");
   if (estado && estado.codigo === c && estado.aba !== "__festa") return;
   telaGrupo(c);
 }
@@ -881,6 +901,7 @@ addEventListener("hashchange", rota);
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
+Jogos.configurar({ get db() { return db; }, esc, toast, confete, tocarSinos, norm, copiar, erroAmigavel, lerGrupo });
 iniciarBanco().then(rota).catch(e => {
   console.error(e);
   $app.innerHTML = `<section class="cartao"><h2>Ops!</h2><p class="sub">Não consegui conectar. Verifique a internet e tente de novo.</p><p class="dica">${esc(e.message || e)}</p><button class="btn prim" onclick="location.reload()">Tentar de novo</button></section>`;

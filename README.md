@@ -13,6 +13,16 @@ App de amigo secreto de Natal, 100% gratuito (GitHub Pages + Firebase Spark).
 - **Tempo real** (Firebase SDK) e **PWA** (instala na tela inicial; service worker "rede primeiro" para nunca ficar preso em versão velha).
 - Pisca-pisca, neve, confete e sininhos (com botão para desligar).
 
+## 🎮 Jogos de Natal (Modo TV)
+Abra `…/#CÓDIGO/tv` no notebook ligado na TV (ou no navegador da Smart TV). O organizador controla pela aba **🎮 Jogos** no celular; cada participante joga pelo próprio celular.
+- **🎁 Revelação com palpites** — quem entrega dá pistas, todos chutam no celular, a TV revela. Corrente automática: quem recebeu entrega o próximo.
+- **🎨 Imagem & Ação** — quem desenha vê a palavra e desenha no celular; o desenho aparece ao vivo na TV; os outros chutam (90 s).
+- **🏆 Melhores do ano** — votação ao vivo com barras e pódio. Categorias editáveis.
+- **❓ Quiz de Natal** — 20 perguntas prontas + perguntas sobre a família criadas pelo organizador.
+- Placar único somado de todos os jogos; QR code na TV para entrar.
+
+Grupos antigos (v1) podem ser atualizados pelo organizador com o botão **Atualizar este grupo** — tudo que já foi marcado continua valendo.
+
 ## Segurança (resumo)
 - Login **anônimo invisível** do Firebase: cada aparelho tem um ID.
 - Modo papel: **um aparelho = um nome**; só o dono do nome marca/descobre/escreve desejos/responde.
@@ -28,4 +38,4 @@ App de amigo secreto de Natal, 100% gratuito (GitHub Pages + Firebase Spark).
 Sem `firebase` em `config.js`, o app roda em **modo demonstração** (localStorage + simulador das regras em `demo.js`).
 
 ## Arquivos
-`index.html` (layout/estilo) · `app.js` (app) · `config.js` · `demo.js` (modo demo + simulador de regras) · `database.rules.json` · `vendor/firebase.js` (SDK 13 empacotado) · `sw.js` · `manifest.webmanifest` · `icons/`
+`index.html` (layout/estilo) · `app.js` (app) · `jogos.js` (jogos e Modo TV) · `vendor/qr.js` · `config.js` · `demo.js` (modo demo + simulador de regras) · `database.rules.json` · `vendor/firebase.js` (SDK 13 empacotado) · `sw.js` · `manifest.webmanifest` · `icons/`

@@ -8,15 +8,18 @@
         ".write": "auth != null && !data.exists() && $c.matches(/^[A-Z0-9]{6}$/) && newData.child('dono').val() === auth.uid && newData.child('v').val() === 2",
         ".validate": "newData.hasChildren(['nome', 'participantes'])",
         "v": {
+          ".write": "auth != null && !data.exists() && root.child('grupos/'+$c+'/nome').exists() && newData.parent().child('dono').val() === auth.uid",
           ".validate": "newData.val() === 2"
         },
         "dono": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid && !root.child('grupos/'+$c+'/v').exists() && newData.parent().child('v').val() === 2",
           ".validate": "newData.isString()"
         },
         "criadoEm": {
           ".validate": "newData.isString() || newData.isNumber()"
         },
         "modo": {
+          ".write": "auth != null && !data.exists() && !root.child('grupos/'+$c+'/v').exists() && newData.parent().child('dono').val() === auth.uid",
           ".validate": "newData.val() === 'papel' || newData.val() === 'app'"
         },
         "nome": {
@@ -47,7 +50,7 @@
         },
         "quem": {
           "$uid": {
-            ".write": "(auth != null && $uid === auth.uid && !data.exists() && newData.parent().parent().child('membros/'+newData.val()).val() === auth.uid) || (auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            ".write": "(auth != null && $uid === auth.uid && ((!data.exists() && newData.parent().parent().child('membros/'+newData.val()).val() === auth.uid) || (root.child('grupos/'+$c+'/modo').val() === 'app' && root.child('chaves/'+$c+'/'+newData.val()+'/'+auth.uid).val() === root.child('segredos/'+$c+'/convites/'+newData.val()).val()))) || (auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
             ".validate": "newData.isString() && newData.val().matches(/^p[0-9]+$/)"
           }
         },
@@ -133,6 +136,107 @@
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && newData.val() === root.child('segredos/'+$c+'/convites/'+$p).val()"
           }
+        }
+      }
+    },
+    "jogos": {
+      "$c": {
+        ".read": true,
+        "estado": {
+          ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())"
+        },
+        "revelacao": {
+          "$r": {
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            "doador": {
+              ".validate": "newData.isString() && newData.val().matches(/^p[0-9]+$/)"
+            },
+            "n": {
+              ".validate": "newData.isNumber()"
+            },
+            "alvo": {
+              ".write": "root.child('grupos/'+$c+'/quem/'+auth.uid).val() === root.child('jogos/'+$c+'/revelacao/'+$r+'/doador').val() && !data.exists()",
+              ".validate": "newData.isNumber() && (root.child('grupos/'+$c+'/modo').val() !== 'app' || newData.val() === root.child('resultados/'+$c+'/'+root.child('jogos/'+$c+'/revelacao/'+$r+'/doador').val()).val())"
+            },
+            "palpites": {
+              "$p": {
+                ".write": "root.child('grupos/'+$c+'/quem/'+auth.uid).val() === $p && !data.exists() && $p !== root.child('jogos/'+$c+'/revelacao/'+$r+'/doador').val() && !root.child('jogos/'+$c+'/revelacao/'+$r+'/alvo').exists()",
+                ".validate": "newData.isNumber()"
+              }
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "desenho": {
+          "$r": {
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            "desenhista": {
+              ".validate": "newData.isString() && newData.val().matches(/^p[0-9]+$/)"
+            },
+            "palavra": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "inicio": {
+              ".validate": "newData.isNumber()"
+            },
+            "dur": {
+              ".validate": "newData.isNumber()"
+            },
+            "tracos": {
+              ".write": "root.child('grupos/'+$c+'/quem/'+auth.uid).val() === root.child('jogos/'+$c+'/desenho/'+$r+'/desenhista').val()",
+              "$k": {
+                ".validate": "newData.isString() && newData.val().length <= 20000"
+              }
+            },
+            "atual": {
+              ".write": "root.child('grupos/'+$c+'/quem/'+auth.uid).val() === root.child('jogos/'+$c+'/desenho/'+$r+'/desenhista').val()",
+              ".validate": "newData.isString() && newData.val().length <= 20000"
+            },
+            "chutes": {
+              "$k": {
+                ".write": "!data.exists() && newData.child('p').val() === root.child('grupos/'+$c+'/quem/'+auth.uid).val() && root.child('grupos/'+$c+'/quem/'+auth.uid).val() !== root.child('jogos/'+$c+'/desenho/'+$r+'/desenhista').val()",
+                ".validate": "newData.hasChildren(['p', 't', 'em']) && newData.child('t').isString() && newData.child('t').val().length <= 60"
+              }
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "quiz": {
+          "extras": {
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())"
+          },
+          "rodadas": {
+            "$q": {
+              ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+              "respostas": {
+                "$p": {
+                  ".write": "root.child('grupos/'+$c+'/quem/'+auth.uid).val() === $p && !data.exists() && !root.child('jogos/'+$c+'/quiz/rodadas/'+$q+'/revelado').exists()",
+                  ".validate": "newData.hasChildren(['r', 'em']) && newData.child('r').isNumber()"
+                }
+              }
+            }
+          }
+        },
+        "premios": {
+          "categorias": {
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())"
+          },
+          "votos": {
+            ".write": "(auth != null && root.child('admins/'+$c+'/'+auth.uid).exists() && root.child('admins/'+$c+'/'+auth.uid).val() === root.child('segredos/'+$c+'/admin').val())",
+            "$cat": {
+              "$p": {
+                ".write": "root.child('grupos/'+$c+'/quem/'+auth.uid).val() === $p",
+                ".validate": "newData.isNumber()"
+              }
+            }
+          }
+        },
+        "$outro": {
+          ".validate": false
         }
       }
     },

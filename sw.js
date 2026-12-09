@@ -1,6 +1,6 @@
 // Service worker: rede primeiro (sempre a versão mais nova), cache só se estiver offline.
-const CACHE = "qmft-v2";
-const ARQS = ["./", "index.html", "app.js", "config.js", "vendor/firebase.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "qmft-v3";
+const ARQS = ["./", "index.html", "app.js", "config.js", "vendor/firebase.js", "jogos.js", "vendor/qr.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQS)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {
